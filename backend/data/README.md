@@ -1,17 +1,21 @@
 # Data kafe
 
-Data contoh untuk server: satu Excel hasil scraping dan foto-fotonya **ikut git**, supaya backend yang baru di-deploy langsung berisi data.
-
 ```
 backend/data/
-├── coffee-depok-sleman.xlsx     ← berkas bawaan (10 kafe di Depok, Sleman); ikut git
-└── foto/                        ← gambar yang namanya ada di kolom `foto`; ikut git
+├── kafe.xlsx                    ← data induk: semua kafe hasil scraping, tanpa duplikat; ikut git, dibaca SPK
+├── harga_manual.csv             ← harga Americano/Latte yang diisi lewat menu Admin; ikut git, menggantikan harga di kafe.xlsx
+├── foto/                        ← foto kafe yang namanya ada di kolom `foto`; ikut git
+├── menu/                        ← foto menu (sumber harga Gemini dan yang diambil lewat menu Admin); tidak ikut git
+├── hasil/                       ← tiap pencarian scraper + ringkasan per kabupaten; tidak ikut git
+└── coffee-depok-sleman.xlsx     ← data contoh lama (10 kafe); dipakai bila kafe.xlsx tidak ada
 ```
 
-Berkas `.xlsx` lain di folder ini tidak ikut git (lihat `.gitignore`); tambahkan pengecualian di sana bila perlu.
-Pengguna juga bisa mengunggah Excel dan foto sendiri lewat web; unggahan menggantikan data bawaan untuk permintaan itu saja.
-Foto berasal dari Google Maps. Sebelum repo dibuka untuk umum, pastikan penggunaannya sesuai ketentuan dan hak cipta foto tersebut.
+Data induk dibuat dan diperbarui oleh scraper (`python -m scraper gabung`, atau otomatis setelah tiap pencarian dari menu
+Scraping). Pengguna juga bisa mengunggah Excel dan foto sendiri lewat web; unggahan menggantikan data induk untuk permintaan itu saja.
+Foto berasal dari Google Maps; pemilik repo memutuskan foto ikut ke repo publik dan server.
 
 Sheet `Data`, kolom wajib: `nama_maps, rating, lat, lng`.
-Kolom yang dipakai bila ada: `foto, kategori, kecamatan, alamat, harga_min, harga_max, buka_24_jam`.
-Kolom `mu_murah / mu_sedang / mu_mahal` opsional: bila tidak ada, dihitung dari `harga_min` dan `harga_max`.
+Kolom yang dipakai bila ada: `harga_americano, harga_latte` (kriteria harga fuzzy), `kabupaten, kecamatan` (filter wilayah),
+`foto, kategori, alamat, buka_24_jam, link_maps` (id kafe diambil dari kode tempat Google di tautan ini).
+Kafe tanpa `harga_americano` maupun `harga_latte` tampil tetapi tidak dirangking.
+Kolom `foto_menu` di `kafe.xlsx` berisi nama file foto menu kafe itu di `menu/` (diambil lewat menu Admin atau dibaca Gemini); klik selnya untuk membuka foto pertama. Diperbarui otomatis setelah Admin mengambil foto menu.

@@ -16,19 +16,25 @@ Semua fungsi keanggotaan linier. `clamp(x)` membatasi nilai ke 0–1.
 |  | Jauh | `clamp((jarak − 2) / 8)` |
 | Rating | Tinggi | `clamp((rating − 4,2) / 0,8)` |
 |  | Rendah | `clamp((5,0 − rating) / 0,8)` |
-| Harga (Rp) | Murah | 1 sampai 20.000, turun linier ke 0 di 35.000 |
-|  | Mahal | 0 sampai 50.000, naik linier ke 1 di 70.000 |
-|  | Sedang | `1 − murah − mahal` |
+| Harga Americano (Rp) | Murah | 1 sampai 80% rata-rata wilayah, turun linier ke 0 tepat di rata-rata |
+|  | Mahal | 0 sampai rata-rata, naik linier ke 1 di 110% rata-rata |
+|  | Sedang | `1 − murah − mahal` (segitiga, puncak di rata-rata) |
 
 ### Keanggotaan harga
 
-Maps memberi **rentang** harga per orang (mis. "Rp 25–50 rb" = 25.000 sampai 50.000), bukan satu angka.
-Derajat murah, sedang, dan mahal adalah **rata-rata keanggotaan di sepanjang rentang** itu (`keanggotaan_harga()`).
+Harga yang dinilai adalah **harga pas satu cangkir Americano** dari foto menu kafe (`harga_americano`), bukan kategori
+harga per orang dari Maps. Rumusnya di `keanggotaan_harga_pas()`:
 
-- `harga_min = 1` berarti batas bawah kategori termurah Maps ("Rp 1–25.000"), dihitung sebagai 0.
-- Harga kosong dianggap Rp 25–50 rb.
-- Bila Excel sudah punya kolom `mu_murah`, `mu_sedang`, `mu_mahal`, nilai itu yang dipakai.
-- Fungsi ini dicocokkan dengan 171 baris Excel lama dan selisihnya di bawah 0,003.
+- **Rata-rata** = rata-rata harga Americano semua kafe di wilayah yang dipilih (kabupaten, dan kecamatan bila dipilih).
+  Jadi "murah" dan "mahal" relatif terhadap harga pasar wilayah itu.
+- Murah penuh bila harga ≤ 80% rata-rata (20% di bawah), mahal penuh bila harga ≥ 110% rata-rata (10% di atas).
+- **Kafe tanpa Americano tetapi punya Café Latte:** harga Americano-nya diambil dari kafe lain yang harga Latte-nya sama;
+  bila tidak ada yang sama persis, dari kafe dengan harga Latte paling dekat (median bila ada beberapa). Ditandai "(dari Latte)".
+- **Kafe tanpa Americano maupun Latte** tetap ditampilkan, tetapi **tidak dirangking** sampai harganya diisi.
+
+Contoh: rata-rata Rp 20.000 → murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 22.000. Americano Rp 18.000 → murah 0,5, sedang 0,5, mahal 0.
+
+Cara lama (rentang harga per orang dari Maps, `keanggotaan_harga()`) masih ada di kode untuk perbandingan, tetapi tidak dipakai lagi.
 
 ## 3. Inferensi (5 aturan, AND = min)
 

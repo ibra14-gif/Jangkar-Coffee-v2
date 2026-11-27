@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair, ImagePlus, Upload, X } from 'lucide-react'
-import type { Param } from '@/lib/api'
+import PilihKafe from '@/components/app/PilihKafe'
+import type { KafeDaftar, Param, Wilayah } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const JENIS = ['Kedai Kopi', 'Kafe', 'Lainnya']
 
 const kotak = 'border-garis w-full rounded-full border bg-white px-4 py-2 text-sm outline-none focus:border-aksen focus:ring-2 focus:ring-aksen/20'
 const judul = 'text-abu mb-2.5 text-xs font-medium tracking-[0.14em] uppercase'
+
+export type Mode = 'otomatis' | 'pilih'
 
 function Chip({ aktif, onClick, children }: { aktif: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -21,6 +24,35 @@ function Chip({ aktif, onClick, children }: { aktif: boolean; onClick: () => voi
     >
       {children}
     </button>
+  )
+}
+
+function Segmen<T extends string | boolean>({
+  nilai,
+  pilihan,
+  onUbah,
+  label
+}: {
+  nilai: T
+  pilihan: { v: T; t: string }[]
+  onUbah: (v: T) => void
+  label: string
+}) {
+  return (
+    <div className='border-garis grid grid-cols-2 gap-1 rounded-full border bg-white p-1' role='radiogroup' aria-label={label}>
+      {pilihan.map(o => (
+        <button
+          key={String(o.v)}
+          type='button'
+          role='radio'
+          aria-checked={nilai === o.v}
+          onClick={() => onUbah(o.v)}
+          className={cn('cursor-pointer rounded-full py-1.5 text-sm transition-colors', nilai === o.v ? 'bg-tinta text-white' : 'text-abu hover:text-tinta')}
+        >
+          {o.t}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -53,7 +85,11 @@ export default function FormPreferensi({
   setBerkas,
   foto,
   setFoto,
-  kecamatan,
+  wilayah,
+  kafe,
+  mode,
+  setMode,
+  scraperAktif,
   sumber,
   onLokasiSaya,
   lokasiGalat
@@ -64,67 +100,91 @@ export default function FormPreferensi({
   setBerkas: (f: File | null) => void
   foto: File[]
   setFoto: (f: File[]) => void
-  kecamatan: string[]
+  wilayah: Wilayah[]
+  kafe: KafeDaftar[]
+  mode: Mode
+  setMode: (m: Mode) => void
+  scraperAktif: boolean
   sumber: string | null
   onLokasiSaya: () => void
   lokasiGalat: string | null
 }) {
   const inputBerkas = useRef<HTMLInputElement>(null)
   const inputFoto = useRef<HTMLInputElement>(null)
+  const kab = p.kabupaten[0] ?? ''
+  const kecamatan = useMemo(() => wilayah.find(w => w.kabupaten === kab)?.kecamatan ?? [], [wilayah, kab])
+  // Daftar untuk dicentang: kafe di wilayah yang sedang dipilih.
+  const kafeWilayah = useMemo(
+    () => kafe.filter(k => (!kab || k.kabupaten === kab) && (!p.kecamatan.length || p.kecamatan.includes(k.kecamatan))),
+    [kafe, kab, p.kecamatan]
+  )
 
   return (
     <div className='flex flex-col gap-7'>
       <section>
-        <p className={judul}>Data</p>
-        <input
-          ref={inputBerkas}
-          type='file'
-          accept='.xlsx'
-          hidden
-          onChange={e => {
-            setBerkas(e.target.files?.[0] ?? null)
-            e.target.value = ''
-          }}
-        />
-        <button
-          type='button'
-          onClick={() => inputBerkas.current?.click()}
-          className='border-garis hover:border-tinta flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
+        <p className={judul}>Wilayah</p>
+        <label className='text-abu text-xs' htmlFor='pilih-kabupaten'>
+          Kabupaten / kota
+        </label>
+        <select
+          id='pilih-kabupaten'
+          value={kab}
+          onChange={e => ubah({ kabupaten: e.target.value ? [e.target.value] : [], kecamatan: [] })}
+          className={cn(kotak, 'mt-1 cursor-pointer appearance-none bg-[length:12px] bg-[right_1rem_center] bg-no-repeat pr-9')}
+          style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2374716c' stroke-width='1.6'/%3E%3C/svg%3E\")" }}
         >
-          <Upload className='size-4 shrink-0' />
-          <span className='truncate'>{berkas ? berkas.name : 'Unggah Excel (.xlsx)'}</span>
-        </button>
-        {berkas ? (
-          <button type='button' onClick={() => setBerkas(null)} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
-            <X className='size-3.5' /> Pakai data bawaan
-          </button>
-        ) : (
-          <p className='text-abu mt-2 text-xs'>{sumber ? `Data bawaan: ${sumber}` : 'Belum ada data bawaan, unggah file Excel.'}</p>
-        )}
+          <option value=''>Semua wilayah</option>
+          {wilayah.map(w => (
+            <option key={w.kabupaten} value={w.kabupaten}>
+              {w.kabupaten} ({w.jumlah} kafe{w.berharga ? `, ${w.berharga} berharga` : ''})
+            </option>
+          ))}
+        </select>
 
-        <input
-          ref={inputFoto}
-          type='file'
-          accept='image/jpeg,image/png,image/webp'
-          multiple
-          hidden
-          onChange={e => {
-            setFoto(Array.from(e.target.files ?? []))
-            e.target.value = ''
-          }}
+        {kecamatan.length > 1 && (
+          <>
+            <p className='text-abu mt-3 mb-2 text-xs'>Kecamatan (boleh lebih dari satu)</p>
+            <div className='flex flex-wrap gap-2'>
+              {kecamatan.map(k => (
+                <Chip key={k.nama} aktif={p.kecamatan.includes(k.nama)} onClick={() => ubah({ kecamatan: alih(p.kecamatan, k.nama) })}>
+                  {k.nama} <span className='opacity-60'>{k.jumlah}</span>
+                </Chip>
+              ))}
+            </div>
+          </>
+        )}
+        <p className='text-abu mt-3 text-xs'>
+          Wilayah belum ada di daftar?{' '}
+          {scraperAktif ? (
+            <a href='#/scraping' className='text-aksen font-medium no-underline hover:underline'>
+              Tambahkan lewat menu Scraping
+            </a>
+          ) : (
+            'Data baru ditambahkan lewat scraping di laptop pengelola.'
+          )}
+        </p>
+      </section>
+
+      <section>
+        <p className={judul}>Cara memilih</p>
+        <Segmen
+          label='Cara memilih kafe'
+          nilai={mode}
+          onUbah={setMode}
+          pilihan={[
+            { v: 'otomatis', t: 'Rekomendasi' },
+            { v: 'pilih', t: 'Pilih sendiri' }
+          ]}
         />
-        <button
-          type='button'
-          onClick={() => inputFoto.current?.click()}
-          className='border-garis hover:border-tinta mt-3 flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
-        >
-          <ImagePlus className='size-4 shrink-0' />
-          <span className='truncate'>{foto.length ? `${foto.length} foto dipilih` : 'Unggah foto kafe (opsional)'}</span>
-        </button>
-        {foto.length > 0 && (
-          <button type='button' onClick={() => setFoto([])} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
-            <X className='size-3.5' /> Hapus foto
-          </button>
+        <p className='text-abu mt-2 text-xs'>
+          {mode === 'otomatis'
+            ? 'Sistem menilai semua kafe di wilayah ini dan menampilkan yang terbaik.'
+            : 'Centang kafe incaranmu; sistem mengurutkan mana yang terbaik di antaranya.'}
+        </p>
+        {mode === 'pilih' && (
+          <div className='mt-3'>
+            <PilihKafe kafe={kafeWilayah} pilihan={p.pilihan} ubah={pilihan => ubah({ pilihan })} />
+          </div>
         )}
       </section>
 
@@ -152,21 +212,18 @@ export default function FormPreferensi({
 
       <section>
         <p className={judul}>Preferensi harga</p>
-        <div className='border-garis grid grid-cols-2 gap-1 rounded-full border bg-white p-1' role='radiogroup' aria-label='Soal harga'>
-          {[true, false].map(h => (
-            <button
-              key={String(h)}
-              type='button'
-              role='radio'
-              aria-checked={p.hemat === h}
-              onClick={() => ubah({ hemat: h })}
-              className={cn('cursor-pointer rounded-full py-1.5 text-sm transition-colors', p.hemat === h ? 'bg-tinta text-white' : 'text-abu hover:text-tinta')}
-            >
-              {h ? 'Hemat' : 'Bebas'}
-            </button>
-          ))}
-        </div>
-        <p className='text-abu mt-2 text-xs'>{p.hemat ? 'Kafe mahal dinilai kurang baik.' : 'Harga tidak mengurangi skor.'}</p>
+        <Segmen
+          label='Soal harga'
+          nilai={p.hemat}
+          onUbah={hemat => ubah({ hemat })}
+          pilihan={[
+            { v: true, t: 'Hemat' },
+            { v: false, t: 'Bebas' }
+          ]}
+        />
+        <p className='text-abu mt-2 text-xs'>
+          {p.hemat ? 'Americano yang lebih mahal dari rata-rata wilayah dinilai kurang baik.' : 'Harga tidak mengurangi skor.'}
+        </p>
       </section>
 
       <section>
@@ -178,7 +235,7 @@ export default function FormPreferensi({
         <input
           type='range'
           min={1}
-          max={20}
+          max={30}
           value={p.maks_km}
           onChange={e => ubah({ maks_km: Number(e.target.value) })}
           className='accent-aksen mt-1 mb-4 w-full'
@@ -194,24 +251,66 @@ export default function FormPreferensi({
           ))}
         </div>
 
-        {kecamatan.length > 1 && (
-          <>
-            <p className='text-abu mb-2 text-xs'>Kecamatan</p>
-            <div className='mb-4 flex flex-wrap gap-2'>
-              {kecamatan.map(k => (
-                <Chip key={k} aktif={p.kecamatan.includes(k)} onClick={() => ubah({ kecamatan: alih(p.kecamatan, k) })}>
-                  {k}
-                </Chip>
-              ))}
-            </div>
-          </>
-        )}
-
         <label className='flex cursor-pointer items-center gap-2.5 text-sm'>
           <input type='checkbox' checked={p.hanya_24} onChange={e => ubah({ hanya_24: e.target.checked })} className='accent-aksen size-4' />
           Hanya yang buka 24 jam
         </label>
       </section>
+
+      <section>
+        <p className={judul}>Data</p>
+        <input
+          ref={inputBerkas}
+          type='file'
+          accept='.xlsx'
+          hidden
+          onChange={e => {
+            setBerkas(e.target.files?.[0] ?? null)
+            e.target.value = ''
+          }}
+        />
+        <button
+          type='button'
+          onClick={() => inputBerkas.current?.click()}
+          className='border-garis hover:border-tinta flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
+        >
+          <Upload className='size-4 shrink-0' />
+          <span className='truncate'>{berkas ? berkas.name : 'Unggah Excel sendiri (.xlsx)'}</span>
+        </button>
+        {berkas ? (
+          <button type='button' onClick={() => setBerkas(null)} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
+            <X className='size-3.5' /> Pakai data induk
+          </button>
+        ) : (
+          <p className='text-abu mt-2 text-xs'>{sumber ? `Data induk: ${sumber}` : 'Belum ada data induk, unggah file Excel.'}</p>
+        )}
+
+        <input
+          ref={inputFoto}
+          type='file'
+          accept='image/jpeg,image/png,image/webp'
+          multiple
+          hidden
+          onChange={e => {
+            setFoto(Array.from(e.target.files ?? []))
+            e.target.value = ''
+          }}
+        />
+        <button
+          type='button'
+          onClick={() => inputFoto.current?.click()}
+          className='border-garis hover:border-tinta mt-3 flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
+        >
+          <ImagePlus className='size-4 shrink-0' />
+          <span className='truncate'>{foto.length ? `${foto.length} foto dipilih` : 'Unggah foto kafe (opsional)'}</span>
+        </button>
+        {foto.length > 0 && (
+          <button type='button' onClick={() => setFoto([])} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
+            <X className='size-3.5' /> Hapus foto
+          </button>
+        )}
+      </section>
     </div>
   )
 }
+

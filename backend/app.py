@@ -7,7 +7,7 @@ import streamlit as st
 from streamlit_folium import st_folium
 from carousel import carousel_kafe, foto_uri
 from fuzzy_core import RULES, tsukamoto_tempat
-from rekomendasi import DataTidakValid, hitung, link_rute, muat_data as _muat_data, saring
+from rekomendasi import DataTidakValid, hitung, link_rute, muat_data as _muat_data, rata_harga, saring, saring_wilayah
 from tabel import tabel_hasil
 
 BASE = Path(__file__).parent  # semua path relatif terhadap folder backend/, dari mana pun dijalankan
@@ -117,8 +117,9 @@ if pilih_peta:
             st.rerun()
 
 # ---------- Proses ----------
-df = hitung(df, lat, lng, hemat)
+df = hitung(df, lat, lng, hemat, rata_harga(saring_wilayah(df, kecamatan=kec)))
 hasil = saring(df, maks_km, kec, jenis, hanya_24)
+hasil = hasil[hasil["skor"].notna()]  # kafe tanpa harga Americano/Latte tidak dirangking
 
 # ---------- Tampilan ----------
 st.subheader(f"{len(hasil)} kafe ditemukan")

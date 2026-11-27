@@ -1,0 +1,8 @@
+# Hanya untuk scraper di laptop sendiri (python -m scraper, menu Scraping/Admin). Tidak perlu di server.
+# Browser yang dipakai Chrome/Edge yang sudah terpasang, jadi tidak perlu "playwright install".
+playwright
+openpyxl
+pillow
+# OCR lokal untuk membaca harga Americano/Latte dari foto menu (tanpa Gemini, tanpa kuota).
+rapidocr
+onnxruntime

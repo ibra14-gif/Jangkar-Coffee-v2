@@ -1,11 +1,11 @@
 import type { Kafe } from '@/lib/api'
-import { koma } from '@/lib/api'
+import { koma, rupiah } from '@/lib/api'
 
 const f3 = (v: number) => v.toFixed(3).replace('.', ',')
 
 /** Langkah perhitungan fuzzy Tsukamoto satu kafe. Semua angka dihitung di backend Python. */
 export default function RincianFuzzy({ kafe }: { kafe: Kafe }) {
-  const { fuzzifikasi: f, aturan, z_akhir } = kafe.perhitungan
+  const { harga: h, fuzzifikasi: f, aturan, z_akhir } = kafe.perhitungan
   const chip = (nama: string, nilai: number) => (
     <span key={nama} className='border-garis rounded-full border bg-white px-3 py-1 text-[13px]'>
       {nama} <b className='font-semibold tabular-nums'>{f3(nilai)}</b>
@@ -15,6 +15,18 @@ export default function RincianFuzzy({ kafe }: { kafe: Kafe }) {
     <div className='border-garis rounded-[20px] border bg-white p-5'>
       <p className='text-[15px] font-medium'>
         {kafe.nama} <span className='text-abu font-normal'>· jarak {koma(kafe.jarak_km, 2)} km · rating {koma(kafe.rating)}</span>
+      </p>
+
+      <p className='text-abu mt-4 mb-2 text-xs font-medium tracking-[0.14em] uppercase'>Harga masukan</p>
+      <p className='text-sm'>
+        Americano <b className='font-semibold'>{rupiah(h.americano)}</b>
+        {h.sumber === 'latte' && h.latte != null && (
+          <span className='text-abu'> (diambil dari kafe dengan harga Café Latte {rupiah(h.latte)} yang sama/terdekat)</span>
+        )}
+        <span className='text-abu'>
+          {' '}
+          · rata-rata wilayah {rupiah(h.rata_rata)} · murah penuh ≤ {rupiah(h.murah_penuh)} · mahal penuh ≥ {rupiah(h.mahal_penuh)}
+        </span>
       </p>
 
       <p className='text-abu mt-4 mb-2 text-xs font-medium tracking-[0.14em] uppercase'>1. Fuzzifikasi</p>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jangkar Coffee</title>
+    <script>
+      // GitHub Pages tidak mengenal rute seperti /admin (aplikasi memakai rute hash #/admin).
+      // Halaman ini dipakai Pages untuk alamat yang tidak ada, lalu mengalihkan ke rute hash yang sesuai.
+      ;(function () {
+        var p = location.pathname
+        var m = p.match(/^(.*?)\/(admin|app|scraping)\/?$/)
+        var dasar = m ? m[1] + '/' : p.replace(/[^/]*$/, '')
+        location.replace(dasar + (m ? '#/' + m[2] : ''))
+      })()
+    </script>
+  </head>
+  <body style="background: #f8f7f3"></body>
+</html>

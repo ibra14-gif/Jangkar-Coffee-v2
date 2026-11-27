@@ -18,9 +18,12 @@ import wsgi_flask  # noqa: E402
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 LOKASI = {"lat": "-7.76", "lng": "110.409"}
 CONTOH = [
-    {"nama_maps": "Dekat Murah", "rating": 4.9, "lat": -7.761, "lng": 110.410, "harga_min": 0, "harga_max": 25000},
-    {"nama_maps": "Jauh Mahal", "rating": 4.9, "lat": -7.900, "lng": 110.600, "harga_min": 75000, "harga_max": 225000},
-    {"nama_maps": "Dekat Rating Rendah", "rating": 3.5, "lat": -7.762, "lng": 110.411, "harga_min": 25000, "harga_max": 50000},
+    {"nama_maps": "Dekat Murah", "rating": 4.9, "lat": -7.761, "lng": 110.410, "harga_americano": 15000,
+     "kabupaten": "Kabupaten Sleman", "kecamatan": "Depok"},
+    {"nama_maps": "Jauh Mahal", "rating": 4.9, "lat": -7.900, "lng": 110.600, "harga_americano": 35000,
+     "kabupaten": "Kabupaten Bantul", "kecamatan": "Banguntapan"},
+    {"nama_maps": "Dekat Rating Rendah", "rating": 3.5, "lat": -7.762, "lng": 110.411, "harga_americano": 22000,
+     "kabupaten": "Kabupaten Sleman", "kecamatan": "Depok"},
 ]
 
 
@@ -84,6 +87,10 @@ class _KasusApi:
         status, j, _ = self.klien.get("/api/meta")
         self.assertEqual(status, 200)
         self.assertIn("tersedia", j)
+        self.assertIn("wilayah", j)
+        status, s, _ = self.klien.get("/api/scraper/status")
+        self.assertEqual(status, 200)
+        self.assertIn("aktif", s)
 
     def test_urutan_dan_bentuk_hasil(self):
         status, j, _ = self.klien.post({**LOKASI, "maks_km": "50"}, _xlsx(CONTOH))
@@ -98,17 +105,54 @@ class _KasusApi:
         self.assertAlmostEqual(h["perhitungan"]["z_akhir"], h["skor"])
         self.assertTrue(h["maps"].startswith("https://www.google.com/maps/search/"))
         self.assertIn("destination=", h["rute"])
-        self.assertEqual(j["kecamatan_tersedia"], ["Tidak diketahui"])
+        self.assertEqual(j["kecamatan_tersedia"], ["Banguntapan", "Depok"])
+        self.assertEqual(h["perhitungan"]["harga"]["americano"], 15000)
+        self.assertAlmostEqual(j["harga_rata_rata"], 24000)
 
     def test_filter_jarak(self):
         _, j, _ = self.klien.post({**LOKASI, "maks_km": "5"}, _xlsx(CONTOH))
         self.assertNotIn("Jauh Mahal", [h["nama"] for h in j["hasil"]])
 
     def test_mode_hemat_dan_bebas_beda_untuk_harga_mahal(self):
-        mahal = _xlsx([{"nama_maps": "Mahal", "rating": 5.0, "lat": -7.7601, "lng": 110.409, "harga_min": 250000, "harga_max": 250000}])
+        # Rata-rata 30 rb: 40 rb >= 110% rata-rata, jadi mahal penuh.
+        mahal = _xlsx([
+            {"nama_maps": "Mahal", "rating": 5.0, "lat": -7.7601, "lng": 110.409, "harga_americano": 40000},
+            {"nama_maps": "Murah", "rating": 5.0, "lat": -7.7602, "lng": 110.409, "harga_americano": 20000},
+        ])
         _, hemat, _ = self.klien.post({**LOKASI, "hemat": "true"}, mahal)
         _, bebas, _ = self.klien.post({**LOKASI, "hemat": "false"}, mahal)
-        self.assertLess(hemat["hasil"][0]["skor"], bebas["hasil"][0]["skor"])
+        skor = lambda j: next(h["skor"] for h in j["hasil"] if h["nama"] == "Mahal")  # noqa: E731
+        self.assertEqual(next(h for h in hemat["hasil"] if h["nama"] == "Mahal")["perhitungan"]["fuzzifikasi"]["mahal"], 1.0)
+        self.assertLess(skor(hemat), skor(bebas))
+
+    def test_tanpa_harga_tampil_tapi_tidak_dirangking(self):
+        data = _xlsx(CONTOH + [{"nama_maps": "Belum Ada Harga", "rating": 5.0, "lat": -7.7601, "lng": 110.409}])
+        _, j, _ = self.klien.post({**LOKASI, "maks_km": "50"}, data)
+        self.assertNotIn("Belum Ada Harga", [h["nama"] for h in j["hasil"]])
+        self.assertEqual([h["nama"] for h in j["tanpa_harga"]], ["Belum Ada Harga"])
+        self.assertEqual(j["jumlah_tanpa_harga"], 1)
+
+    def test_americano_diisi_dari_latte_terdekat(self):
+        data = _xlsx([
+            {"nama_maps": "Lengkap", "rating": 4.8, "lat": -7.7601, "lng": 110.409, "harga_americano": 20000, "harga_latte": 25000},
+            {"nama_maps": "Hanya Latte", "rating": 4.8, "lat": -7.7602, "lng": 110.409, "harga_latte": 26000},
+        ])
+        _, j, _ = self.klien.post(LOKASI, data)
+        h = next(h for h in j["hasil"] if h["nama"] == "Hanya Latte")
+        self.assertEqual((h["harga_americano"], h["harga_sumber"]), (20000, "latte"))
+        self.assertIn("dari Latte", h["harga"])
+
+    def test_filter_kabupaten_dan_rata_rata_per_wilayah(self):
+        _, j, _ = self.klien.post({**LOKASI, "maks_km": "50", "kabupaten": "Kabupaten Sleman"}, _xlsx(CONTOH))
+        self.assertEqual(sorted(h["nama"] for h in j["hasil"]), ["Dekat Murah", "Dekat Rating Rendah"])
+        self.assertAlmostEqual(j["harga_rata_rata"], 18500)
+
+    def test_pilihan_sendiri_tetap_kena_filter_jarak(self):
+        _, semua, _ = self.klien.post({**LOKASI, "maks_km": "50"}, _xlsx(CONTOH))
+        id_ = {h["nama"]: h["id"] for h in semua["hasil"]}
+        pilih = {**LOKASI, "maks_km": "5", "pilihan": [id_["Jauh Mahal"], id_["Dekat Rating Rendah"]]}
+        _, j, _ = self.klien.post(pilih, _xlsx(CONTOH))
+        self.assertEqual([h["nama"] for h in j["hasil"]], ["Dekat Rating Rendah"])
 
     def test_kolom_kurang_ditolak(self):
         status, j, _ = self.klien.post(LOKASI, _xlsx([{"nama_maps": "X", "rating": 4}]))

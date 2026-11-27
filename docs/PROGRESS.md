@@ -15,10 +15,20 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 - [x] Logo jangkar yang menjulang dari cangkir kopi (`frontend/public/favicon.svg`, `backend/logo.svg`, dan navbar beranda)
 - [x] Web menampilkan ajakan unggah bila server belum punya data bawaan
 - [x] Berkas deploy backend: `render.yaml`, `backend/Dockerfile`, `backend/requirements-api.txt`, variabel `DATA_DIR`
+- [x] Dua menu dalam satu web: **Rekomendasi** (filter kabupaten + kecamatan, mode "Pilih sendiri" untuk membandingkan kafe incaran) dan **Scraping** (lokal saja, `SCRAPER_AKTIF=1`; hasil otomatis masuk data induk `backend/data/kafe.xlsx`)
+- [x] Kriteria harga fuzzy = harga pas Americano dari foto menu, himpunan relatif terhadap rata-rata wilayah (murah ≤ 80%, mahal ≥ 110%); Americano kosong diisi dari kafe dengan harga Latte sama/terdekat; kafe tanpa harga tampil tetapi tidak dirangking
+- [x] Scraping mengambil **semua foto tab Menu** tiap kafe (penampil foto Maps, sampai 12, dikompres) ke `backend/data/menu/menu-<id>-NN.jpg`, dan membaca harga Americano/Latte dengan **OCR lokal** (`scraper/ocr.py`, RapidOCR; tanpa kuota) atau Gemini. Tab Menu Maps tidak punya harga berbentuk teks (kategori seperti "Classic" hanya nama item), jadi harga hanya dari foto
+- [x] Menu **Admin** (`#/admin`, `/admin`): cari kafe tanpa harga, ambil foto tab Menu dari Google Maps lewat Chrome scraper (tanpa Gemini, laptop saja), isi harga Americano/Latte manual; disimpan di `harga_manual.csv` dan menggantikan harga Gemini
+- [x] **Login admin** di server: alamat tersembunyi `/admin` (tidak ada di navigasi pengunjung), password ter-hash PBKDF2 di `ADMIN_PASSWORD_HASH`, token sesi HMAC 8 jam, 5 percobaan salah per 15 menit per IP. Di laptop tanpa password tetap bisa dengan `SCRAPER_AKTIF=1`/`ADMIN_AKTIF=1`
+- [x] **Koreksi data scraping** dari Admin (**Edit data**): nama, kategori, kabupaten, kecamatan, alamat, rating, koordinat, buka 24 jam, atau sembunyikan; disimpan di `koreksi.csv` terpisah dari Excel scraping
+- [x] **Sinkronisasi** laptop ↔ server: `python sinkron.py --server ...` (data induk bila berbeda, CSV harga/koreksi digabung dua arah dengan perubahan terbaru menang, foto yang belum ada), dan panel Sinkronisasi di Admin. Tulisan server masuk `DATA_DIR` di luar repo
+- [x] `frontend/public/404.html`: alamat `/admin` di GitHub Pages dialihkan ke `#/admin`
+- [x] Scraper Google Maps pindah ke Python (`backend/scraper`, dari proyek Node maps-place-scrape): wilayah/desa/lokasi+radius, 18 kata kunci, foto, harga menu lewat Gemini, gabung per kabupaten ke folder siap-SPK; `DATA_DIR` bisa menunjuk folder hasil (API memakai `.xlsx` apa pun di dalamnya)
 
 ## Belum
 
-- [ ] Isi variabel repo `API_URL` dengan `https://mnbls.pythonanywhere.com` dan jalankan ulang workflow web
+- [ ] Commit, push, lalu di PythonAnywhere: `git pull`, buat `~/jangkar-data`, isi `DATA_DIR` dan `ADMIN_PASSWORD_HASH` di berkas WSGI, Reload (README bagian Deploy)
+- [ ] Laporan harga dari pengunjung (antrean, disetujui admin) dan permintaan scan wilayah yang belum ada datanya
 - [ ] Perpanjang web app PythonAnywhere tiap 3 bulan (tombol di tab Web)
 - [ ] Ganti nama repo dari `SpotWiseFuzzyTsukamoto` ke nama baru
 - [ ] Hapus `backend/app.py` dan berkas Streamlit bila versi web sudah dipakai penuh
@@ -41,3 +51,6 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 - Streamlit menyimpan modul yang sudah diimpor: restart server setelah mengubah `tabel.py`, `carousel.py`, atau `fuzzy_core.py`. `uvicorn --reload` memuat ulang otomatis.
 - Pages harus bersumber GitHub Actions. Dengan "Deploy from a branch", yang tampil kode mentah dan halamannya kosong.
 - Di paket gratis, backend biasanya "tidur" bila lama tidak dipakai, jadi permintaan pertama bisa lambat.
+- Scraper hanya jalan di laptop (Chrome terlihat, profil login Google, CAPTCHA oleh manusia); jangan dipasang di server. Profil Chrome hanya bisa dipakai satu proses: tutup Chrome yang memakai profil itu sebelum `python -m scraper`.
+- **Harga Americano (keputusan pemilik):** menggantikan kategori harga per orang dari Maps. Per 2026-11-26 baru 7 dari 683 kafe di data induk punya harga Americano/Latte (kuota Gemini gratis habis), jadi sebagian besar kafe belum dirangking sampai harganya dilengkapi (tombol "Lengkapi harga", atau diperbaiki di sistem lain).
+- **Data induk + foto di repo publik:** keputusan pemilik (foto berasal dari Google Maps).

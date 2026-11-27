@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fuzzy_core import haversine, keanggotaan_harga, label_harga, tsukamoto_tempat  # noqa: E402
+from fuzzy_core import haversine, keanggotaan_harga, keanggotaan_harga_pas, label_harga, label_rupiah, tsukamoto_tempat  # noqa: E402
 
 
 class Haversine(unittest.TestCase):
@@ -43,6 +43,27 @@ class KeanggotaanHarga(unittest.TestCase):
         self.assertEqual(label_harga(25000, 50000), "Rp 25–50 rb")
         self.assertEqual(label_harga(0, 25000), "Rp 1–25 rb")
         self.assertEqual(label_harga(250000, 250000), "Rp 250 rb+")
+
+
+class HargaAmericano(unittest.TestCase):
+    """Murah penuh <= 80% rata-rata, mahal penuh >= 110% rata-rata, sedang memuncak di rata-rata."""
+
+    def test_titik_titik_batas(self):
+        self.assertEqual(keanggotaan_harga_pas(16000, 20000), (1.0, 0.0, 0.0))
+        self.assertEqual(keanggotaan_harga_pas(20000, 20000), (0.0, 1.0, 0.0))
+        self.assertEqual(keanggotaan_harga_pas(22000, 20000), (0.0, 0.0, 1.0))
+
+    def test_di_antara_batas(self):
+        murah, sedang, mahal = keanggotaan_harga_pas(18000, 20000)
+        self.assertAlmostEqual(murah, 0.5)
+        self.assertAlmostEqual(sedang, 0.5)
+        self.assertEqual(mahal, 0.0)
+        murah, sedang, mahal = keanggotaan_harga_pas(21000, 20000)
+        self.assertEqual(murah, 0.0)
+        self.assertAlmostEqual(mahal, 0.5)
+
+    def test_label(self):
+        self.assertEqual(label_rupiah(18000), "Rp 18.000")
 
 
 class Tsukamoto(unittest.TestCase):

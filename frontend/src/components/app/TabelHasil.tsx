@@ -9,7 +9,7 @@ type Kunci = 'nama' | 'kecamatan' | 'harga' | 'rating' | 'jarak_km' | 'skor'
 const KOLOM: { k: Kunci | 'peta'; t: string; w: number; kanan?: boolean }[] = [
   { k: 'nama', t: 'Nama kafe', w: 260 },
   { k: 'kecamatan', t: 'Kecamatan', w: 130 },
-  { k: 'harga', t: 'Harga', w: 120 },
+  { k: 'harga', t: 'Americano', w: 170 },
   { k: 'rating', t: 'Rating', w: 90, kanan: true },
   { k: 'jarak_km', t: 'Jarak (km)', w: 110, kanan: true },
   { k: 'skor', t: 'Skor', w: 190, kanan: true },
@@ -37,8 +37,8 @@ export default function TabelHasil({
   const baris = useMemo(() => {
     const dengan = kafe.map((k, i) => ({ k, i }))
     return dengan.sort((a, b) => {
-      const x = a.k[kunci]
-      const y = b.k[kunci]
+      const x = kunci === 'harga' ? (a.k.harga_americano ?? -1) : a.k[kunci]
+      const y = kunci === 'harga' ? (b.k.harga_americano ?? -1) : b.k[kunci]
       const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'id')
       return turun ? -r : r
     })

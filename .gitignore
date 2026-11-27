@@ -6,6 +6,17 @@ dist/
 *.xlsx
 # Data contoh untuk server: satu Excel dan foto-fotonya ikut git.
 !backend/data/coffee-depok-sleman.xlsx
+!backend/data/kafe.xlsx
 .claude/
 .impeccable/
 
+# Scraper (backend/scraper): hasil, profil Chrome yang login Google, kunci Gemini
+backend/data/hasil/
+backend/data/menu/
+backend/scraper/.env
+backend/scraper/.browser-profile/
+backend/scraper/.gemini-hitung.json
+
+# Berkas sementara saat menulis atomik
+*.tmp
+*.tsbuildinfo
