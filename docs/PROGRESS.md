@@ -30,7 +30,7 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 - [ ] Commit, push, lalu di PythonAnywhere: `git pull`, buat `~/jangkar-data`, isi `DATA_DIR` dan `ADMIN_PASSWORD_HASH` di berkas WSGI, Reload (README bagian Deploy)
 - [ ] Laporan harga dari pengunjung (antrean, disetujui admin) dan permintaan scan wilayah yang belum ada datanya
 - [ ] Perpanjang web app PythonAnywhere tiap 3 bulan (tombol di tab Web)
-- [ ] Ganti nama repo dari `SpotWiseFuzzyTsukamoto` ke nama baru
+- [x] Repo baru: https://github.com/mnbls/Jangkar-Coffee (web: https://mnbls.github.io/Jangkar-Coffee/)
 - [ ] Hapus `backend/app.py` dan berkas Streamlit bila versi web sudah dipakai penuh
 
 ## Keputusan

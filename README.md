@@ -156,7 +156,7 @@ semua foto tab Menu kafe itu dan menampilkannya, klik untuk memperbesar), klik *
 atau baca sendiri, periksa, ketik/koreksi (`18000`, `18.000`, atau `18k`), lalu **Simpan**. Kafe itu langsung ikut dirangking. Harga manual disimpan di `backend/data/harga_manual.csv` (ikut git, jadi server
 online memakai harga yang sama) dan **menggantikan** harga dari Gemini; kosongkan kedua kolom lalu Simpan untuk menghapusnya.
 Di laptop, Admin terbuka tanpa password dengan `SCRAPER_AKTIF=1` (atau `ADMIN_AKTIF=1` untuk mengisi harga tanpa mengambil foto menu).
-Di server online, Admin terbuka lewat alamat tersembunyi **`/admin`** (https://mnbls.github.io/SpotWiseFuzzyTsukamoto/admin) dan **wajib login**;
+Di server online, Admin terbuka lewat alamat tersembunyi **`/admin`** (https://mnbls.github.io/Jangkar-Coffee/admin) dan **wajib login**;
 menu Admin tidak tampil di navigasi pengunjung. Yang bisa dilakukan di server: isi harga, **Edit data** (perbaiki nama, kategori,
 kabupaten, kecamatan, alamat, rating, koordinat, buka 24 jam, atau sembunyikan yang bukan kafe), dan **Sinkronisasi data**.
 Ambil foto menu dan OCR tetap hanya di laptop. Koreksi disimpan di `koreksi.csv`, terpisah dari Excel hasil scraping, jadi tidak hilang
@@ -216,7 +216,7 @@ Rumus lengkap: [docs/METODE.md](docs/METODE.md).
   1. Daftar akun Beginner di https://www.pythonanywhere.com/registration/register/beginner/
   2. **Consoles → Bash**:
      ```bash
-     git clone https://github.com/mnbls/SpotWiseFuzzyTsukamoto.git jangkar
+     git clone https://github.com/mnbls/Jangkar-Coffee.git jangkar
      python3.11 -m pip install --user flask pandas openpyxl
      ```
   3. **Web → Add a new web app → Next → Manual configuration → Python 3.11 → Next.**
