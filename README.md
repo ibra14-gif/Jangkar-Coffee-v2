@@ -33,7 +33,7 @@ Data kafe (scraping Google Maps → .xlsx + foto)
 ├── frontend/                Web: Vite + React 19 + TypeScript + Tailwind v4
 │   └── src/
 │       ├── components/ui/   syntra-hero.tsx (hero beranda)
-│       ├── components/app/  CarouselKafe, TabelHasil, PetaKafe, RincianFuzzy, FormPreferensi
+│       ├── components/app/  CarouselKafe, TabelHasil, PetaKafe, FormPreferensi, fuzzy/ (perhitungan bergrafik)
 │       ├── pages/           AplikasiPage.tsx
 │       ├── lib/api.ts       klien API
 │       └── demo.tsx         pengatur halaman: #/ beranda, #/app aplikasi
@@ -86,6 +86,7 @@ python -m unittest discover tests
 | `GET /api/health` | cek server hidup |
 | `GET /api/meta` | ringkasan data bawaan: sumber, jumlah, kecamatan, titik tengah |
 | `POST /api/rekomendasi` | hitung skor tiap kafe dari lokasi pengguna, kembalikan yang terbaik |
+| `GET /api/simulasi` | tahap demi tahap Tsukamoto untuk satu masukan (query: jarak_km, rating, harga, rata, hemat): titik grafik, rumus berisi angka, aturan, defuzzifikasi |
 | `GET /foto/<nama>` | foto dari `backend/data/foto/` |
 | `GET /api/scraper/status` | apakah menu Scraping aktif, pekerjaan terakhir, kuota Gemini |
 | `POST /api/scraper/cari` | mulai scraping (JSON: desa, kecamatan, kabupaten, lat, lng, radius_km, maks, saring, ambil_harga); hanya `SCRAPER_AKTIF=1` |

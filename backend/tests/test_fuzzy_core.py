@@ -73,13 +73,16 @@ def skor(jarak, rating, harga, hemat=True):
 
 class Tsukamoto(unittest.TestCase):
     def test_semua_baik_skor_100(self):
-        self.assertAlmostEqual(skor(0.5, 5.0, 16000), 100.0)
+        self.assertAlmostEqual(skor(0, 5.0, 16000), 100.0)
+
+    def test_yang_lebih_dekat_menang_walau_sama_sama_di_bawah_2_km(self):
+        self.assertGreater(skor(0.2, 5.0, 16000), skor(1.8, 5.0, 16000))
 
     def test_semua_buruk_skor_0(self):
         self.assertAlmostEqual(skor(15, 4.0, 25000), 0.0)
 
     def test_satu_kriteria_buruk_skor_sepertiga(self):
-        for jarak, rating, harga in ((15, 5.0, 16000), (0.5, 4.0, 16000), (0.5, 5.0, 25000)):
+        for jarak, rating, harga in ((15, 5.0, 16000), (0, 4.0, 16000), (0, 5.0, 25000)):
             self.assertAlmostEqual(skor(jarak, rating, harga), 100 / 3)
 
     def test_mode_hemat_menghukum_harga_mahal(self):
@@ -89,7 +92,7 @@ class Tsukamoto(unittest.TestCase):
         self.assertEqual(skor(4, 4.6, 12000, hemat=False), skor(4, 4.6, 28000, hemat=False))
 
     def test_contoh_hitungan_manual(self):
-        # jarak 4 km: dekat 0,75; rating 4,6: tinggi 0,5; mahal 0,5: cocok 0,5
+        # jarak 4 km: dekat 0,6; rating 4,6: tinggi 0,5; mahal 0,5: cocok 0,5
         z, zs = tsukamoto_tempat(4, 4.6, 0.5)
         for alpha, zi in zs:
             self.assertAlmostEqual(alpha, 0.5)

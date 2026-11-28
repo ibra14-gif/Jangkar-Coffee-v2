@@ -24,6 +24,7 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 - [x] **Sinkronisasi** laptop ↔ server: `python sinkron.py --server ...` (data induk bila berbeda, CSV harga/koreksi digabung dua arah dengan perubahan terbaru menang, foto yang belum ada), dan panel Sinkronisasi di Admin. Tulisan server masuk `DATA_DIR` di luar repo
 - [x] `frontend/public/404.html`: alamat `/admin` di GitHub Pages dialihkan ke `#/admin`
 - [x] Scraper Google Maps pindah ke Python (`backend/scraper`, dari proyek Node maps-place-scrape): wilayah/desa/lokasi+radius, 18 kata kunci, foto, harga menu lewat Gemini, gabung per kabupaten ke folder siap-SPK; `DATA_DIR` bisa menunjuk folder hasil (API memakai `.xlsx` apa pun di dalamnya)
+- [x] Perhitungan fuzzy tahap demi tahap di halaman rekomendasi untuk presentasi: grafik keanggotaan, konsekuen per aturan, defuzzifikasi, simulasi geser jarak/rating/harga, layar penuh (`GET /api/simulasi`, `backend/penjelasan.py`)
 
 ## Belum
 
@@ -36,7 +37,7 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 ## Keputusan
 
 - **Hosting backend:** PythonAnywhere (gratis, tanpa kartu kredit) dengan `wsgi_flask.py`. Render minta kartu, Hugging Face Spaces kini mewajibkan paket berbayar untuk Space Docker, dan FastAPI lewat adapter `a2wsgi` macet di PythonAnywhere karena server webnya tidak menjalankan thread. Logika API ada di `layanan.py` sehingga FastAPI (lokal) dan Flask (server) membalas sama; tes API menjalankan kasus yang sama ke keduanya.
-- **Model:** dasar dari zip dosen (3 masukan, konsekuen monoton), bukan model 4 kriteria berbobot dari repo SpotWise lama. 5 aturan aslinya diganti 6 aturan berpasangan karena urutan skornya terbalik (METODE.md bagian 6); perubahan ini belum dikonfirmasi ke dosen.
+- **Model:** dasar dari zip dosen (3 masukan, konsekuen monoton), bukan model 4 kriteria berbobot dari repo SpotWise lama. 5 aturan aslinya diganti 6 aturan berpasangan karena urutan skornya terbalik (METODE.md bagian 6); Himpunan dekat/jauh juga diubah: dari batas 2–10 km menjadi 0–10 km, supaya kafe di bawah 2 km tidak seri. Kedua perubahan ini belum dikonfirmasi ke dosen.
 - **Perhitungan wajib Python:** ketentuan tugas. Frontend tidak menghitung skor; ia hanya mengirim input dan menampilkan hasil dari API.
 - **Satu web:** beranda dan aplikasi dalam satu proyek React, dipisah lewat hash (`#/`, `#/app`) supaya jalan di GitHub Pages tanpa pengaturan server.
 - **Hitung ulang otomatis:** tiap input berubah, web memanggil API lagi (jeda 350 ms, permintaan lama dibatalkan).

@@ -93,6 +93,18 @@ def rekomendasi():
     ))
 
 
+@app.get("/api/simulasi")
+def simulasi():
+    nilai = {}
+    for nama in ("jarak_km", "rating", "harga", "rata"):
+        try:
+            nilai[nama] = float(request.args[nama])
+        except (KeyError, ValueError):
+            raise GalatLayanan(422, f"Input tidak valid: {nama} harus angka.") from None
+    hemat = request.args.get("hemat", "true").strip().lower() in ("true", "1", "ya", "on")
+    return jsonify(layanan.simulasi(**nilai, hemat=hemat))
+
+
 @app.get("/api/scraper/status")
 def scraper_status():
     # Versi server: scraping hanya bisa di laptop sendiri (butuh Chrome dan login Google). Admin bisa, dengan login.

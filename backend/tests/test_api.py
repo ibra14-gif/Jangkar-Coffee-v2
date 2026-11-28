@@ -109,6 +109,23 @@ class _KasusApi:
         self.assertEqual(h["perhitungan"]["harga"]["americano"], 15000)
         self.assertAlmostEqual(j["harga_rata_rata"], 24000)
 
+    def test_simulasi_sama_dengan_skor_rekomendasi(self):
+        _, j, _ = self.klien.post({**LOKASI, "maks_km": "50"}, _xlsx(CONTOH))
+        h = j["hasil"][0]
+        url = (f"/api/simulasi?jarak_km={h['jarak_km']}&rating={h['rating']}&harga={h['harga_americano']}"
+               f"&rata={j['harga_rata_rata']}&hemat=true")
+        status, s, _ = self.klien.get(url)
+        self.assertEqual(status, 200, s)
+        self.assertAlmostEqual(s["defuzzifikasi"]["z"], h["skor"])
+        self.assertEqual([v["kunci"] for v in s["variabel"]], ["jarak", "rating", "harga"])
+        self.assertEqual(len(s["aturan"]), 6)
+
+    def test_simulasi_menolak_masukan_tidak_valid(self):
+        for query in ("jarak_km=-1&rating=4.5&harga=18000&rata=20000", "jarak_km=1&rating=9&harga=18000&rata=20000",
+                      "jarak_km=nan&rating=4.5&harga=18000&rata=20000", "jarak_km=1&rating=4.5&harga=18000"):
+            status, _, _ = self.klien.get(f"/api/simulasi?{query}")
+            self.assertEqual(status, 422, query)
+
     def test_filter_jarak(self):
         _, j, _ = self.klien.post({**LOKASI, "maks_km": "5"}, _xlsx(CONTOH))
         self.assertNotIn("Jauh Mahal", [h["nama"] for h in j["hasil"]])

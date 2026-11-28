@@ -4,7 +4,7 @@ import CarouselKafe from '@/components/app/CarouselKafe'
 import FormPreferensi, { type Mode } from '@/components/app/FormPreferensi'
 import KepalaApp from '@/components/app/KepalaApp'
 import PetaKafe from '@/components/app/PetaKafe'
-import RincianFuzzy from '@/components/app/RincianFuzzy'
+import PenjelasanFuzzy from '@/components/app/fuzzy/PenjelasanFuzzy'
 import TabelHasil from '@/components/app/TabelHasil'
 import TanpaHarga from '@/components/app/TanpaHarga'
 import { API_URL, ambilMeta, cariRekomendasi, paramHash, type Hasil, type Meta, type Param, type Wilayah } from '@/lib/api'
@@ -248,8 +248,8 @@ export default function AplikasiPage() {
 
                   {terpilih && (
                     <>
-                      <Judul>Perhitungan fuzzy</Judul>
-                      <RincianFuzzy kafe={terpilih} />
+                      <Judul>Perhitungan fuzzy Tsukamoto</Judul>
+                      <PenjelasanFuzzy kafe={kafe} pilih={pilih} onPilih={setPilih} hemat={hasil.mode === 'Hemat'} />
                     </>
                   )}
                 </>

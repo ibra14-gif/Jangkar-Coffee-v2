@@ -15,6 +15,7 @@ import openpyxl  # noqa: F401  diimpor sekali di awal; impor bersamaan dari dua 
 import pandas as pd
 
 from fuzzy_core import label_rupiah
+from penjelasan import jelaskan
 from rekomendasi import (
     KOLOM_KOREKSI, KOREKSI_ANGKA, TIDAK_DIKETAHUI, DataTidakValid, hitung, link_rute, muat_data, rata_harga, rincian,
     saring, saring_wilayah,
@@ -419,6 +420,17 @@ def periksa_masukan(lat, lng, maks_km, limit):
         raise GalatLayanan(422, "Input tidak valid: maks_km harus lebih dari 0 dan paling besar 500.")
     if not 1 <= limit <= MAKS_HASIL:
         raise GalatLayanan(422, f"Input tidak valid: limit harus 1 sampai {MAKS_HASIL}.")
+
+
+def simulasi(jarak_km, rating, harga, rata, hemat=True) -> dict:
+    """Penjelasan tahap demi tahap untuk satu masukan: kafe yang dipilih, atau angka yang digeser pengguna."""
+    for nama, v, bawah, atas in (
+        ("jarak_km", jarak_km, 0, 500), ("rating", rating, 1, 5), ("harga", harga, 1000, 500_000),
+        ("rata", rata, 1000, 500_000),
+    ):
+        if not bawah <= v <= atas:
+            raise GalatLayanan(422, f"Input tidak valid: {nama} harus antara {bawah} dan {atas}.")
+    return jelaskan(jarak_km, rating, harga, rata, hemat)
 
 
 def _kafe_ringkas(r, unggahan, lat, lng):

@@ -69,14 +69,36 @@ def label_harga(hmin, hmax):
     return f"Rp {hmin / 1000:g}–{hmax / 1000:g} rb" if hmin else f"Rp 1–{hmax / 1000:g} rb"
 
 
-RULES = [
-    "R1: IF dekat AND rating tinggi THEN skor tinggi",
-    "R2: IF jauh OR rating rendah THEN skor rendah",
-    "R3: IF dekat AND harga cocok THEN skor tinggi",
-    "R4: IF jauh OR harga tidak cocok THEN skor rendah",
-    "R5: IF rating tinggi AND harga cocok THEN skor tinggi",
-    "R6: IF rating rendah OR harga tidak cocok THEN skor rendah",
-]
+JARAK_MAKS_KM = 10  # dekat habis dan jauh penuh pada jarak ini
+RATING_BAWAH = 4.2  # rating rendah penuh pada nilai ini atau di bawahnya
+RATING_ATAS = 5.0  # rating tinggi penuh pada nilai ini
+
+NAMA_HIMPUNAN = {
+    "dekat": "dekat",
+    "jauh": "jauh",
+    "rating_tinggi": "rating tinggi",
+    "rating_rendah": "rating rendah",
+    "cocok": "harga cocok",
+    "tidak_cocok": "harga tidak cocok",
+}
+
+# (operator, premis, konsekuen). Dipakai oleh perhitungan dan penjelasannya.
+ATURAN = (
+    ("AND", ("dekat", "rating_tinggi"), "tinggi"),
+    ("OR", ("jauh", "rating_rendah"), "rendah"),
+    ("AND", ("dekat", "cocok"), "tinggi"),
+    ("OR", ("jauh", "tidak_cocok"), "rendah"),
+    ("AND", ("rating_tinggi", "cocok"), "tinggi"),
+    ("OR", ("rating_rendah", "tidak_cocok"), "rendah"),
+)
+
+
+def _teks_aturan(nomor, operator, premis, konsekuen):
+    kondisi = f" {operator} ".join(NAMA_HIMPUNAN[p] for p in premis)
+    return f"R{nomor}: IF {kondisi} THEN skor {konsekuen}"
+
+
+RULES = [_teks_aturan(i, *aturan) for i, aturan in enumerate(ATURAN, start=1)]
 
 
 def harga_cocok(mu_mahal, hemat):
@@ -86,30 +108,32 @@ def harga_cocok(mu_mahal, hemat):
 
 def fuzzifikasi(jarak_km, rating):
     """Derajat keanggotaan jarak (dekat/jauh) dan rating (tinggi/rendah)."""
+    rentang_rating = RATING_ATAS - RATING_BAWAH
     return {
-        "dekat": clamp((10 - jarak_km) / 8),
-        "jauh": clamp((jarak_km - 2) / 8),
-        "rating_tinggi": clamp((rating - 4.2) / 0.8),
-        "rating_rendah": clamp((5.0 - rating) / 0.8),
+        "dekat": clamp((JARAK_MAKS_KM - jarak_km) / JARAK_MAKS_KM),
+        "jauh": clamp(jarak_km / JARAK_MAKS_KM),
+        "rating_tinggi": clamp((rating - RATING_BAWAH) / rentang_rating),
+        "rating_rendah": clamp((RATING_ATAS - rating) / rentang_rating),
     }
+
+
+def derajat(jarak_km, rating, mu_mahal, hemat=True):
+    """Semua derajat yang dipakai aturan (kunci seperti NAMA_HIMPUNAN)."""
+    cocok = harga_cocok(mu_mahal, hemat)
+    return {**fuzzifikasi(jarak_km, rating), "cocok": cocok, "tidak_cocok": 1 - cocok}
 
 
 def tsukamoto_tempat(jarak_km, rating, mu_mahal, hemat=True):
     """(z akhir 0-100, [(alpha, z) tiap aturan, urut seperti RULES])."""
     # 1) Fuzzifikasi
-    f = fuzzifikasi(jarak_km, rating)
-    cocok = harga_cocok(mu_mahal, hemat)
-    jarak = (f["dekat"], f["jauh"])
-    nilai = (f["rating_tinggi"], f["rating_rendah"])
-    harga = (cocok, 1 - cocok)
+    mu = derajat(jarak_km, rating, mu_mahal, hemat)
     # 2) Inferensi. Aturan berpasangan: "tinggi" memakai AND = MIN, lawannya "rendah" memakai OR = MAX.
     # Karena alpha tiap pasangan berjumlah 1, skor tidak turun saat salah satu kriteria membaik.
-    rules = []
-    for (baik_1, buruk_1), (baik_2, buruk_2) in ((jarak, nilai), (jarak, harga), (nilai, harga)):
-        rules.append((min(baik_1, baik_2), "tinggi"))
-        rules.append((max(buruk_1, buruk_2), "rendah"))
-    # Konsekuen monoton: Tinggi -> z = 100*a ; Rendah -> z = 100*(1-a)
-    zs = [(a, 100 * a if k == "tinggi" else 100 * (1 - a)) for a, k in rules]
+    zs = []
+    for operator, premis, konsekuen in ATURAN:
+        a = (min if operator == "AND" else max)(mu[p] for p in premis)
+        # Konsekuen monoton: Tinggi -> z = 100*a ; Rendah -> z = 100*(1-a)
+        zs.append((a, 100 * a if konsekuen == "tinggi" else 100 * (1 - a)))
     # 3) Defuzzifikasi: rata-rata terbobot
     den = sum(a for a, _ in zs)
     z = sum(a * zi for a, zi in zs) / den if den else 0.0

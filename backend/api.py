@@ -69,6 +69,11 @@ def rekomendasi(
                                       kabupaten, pilihan)
 
 
+@app.get("/api/simulasi")
+def simulasi(jarak_km: float, rating: float, harga: float, rata: float, hemat: bool = True):
+    return layanan.simulasi(jarak_km, rating, harga, rata, hemat)
+
+
 # ---------- Menu Scraping (hanya di laptop sendiri: SCRAPER_AKTIF=1, lihat scraper/) ----------
 # Satu pekerjaan sekaligus, karena profil Chrome hanya bisa dipakai satu proses. Hasilnya masuk data induk.
 

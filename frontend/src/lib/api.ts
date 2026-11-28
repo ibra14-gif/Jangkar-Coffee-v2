@@ -167,6 +167,70 @@ export async function cariRekomendasi(
   return r.json()
 }
 
+// ---------- Penjelasan tahap Tsukamoto (halaman rekomendasi) ----------
+
+export interface MasukanSimulasi {
+  jarak_km: number
+  rating: number
+  harga: number
+}
+
+export interface Himpunan {
+  kunci: string
+  nama: string
+  nilai: number
+  /** Rumus berisi angka, disusun di Python. */
+  rumus: string
+  /** Titik patah garis fungsi keanggotaan: [x, derajat]. */
+  kurva: [number, number][]
+}
+
+export interface Variabel {
+  kunci: 'jarak' | 'rating' | 'harga'
+  nama: string
+  nilai: number
+  domain: [number, number]
+  titik: number[]
+  himpunan: Himpunan[]
+}
+
+export interface AturanSimulasi {
+  kode: string
+  teks: string
+  operator: 'AND' | 'OR'
+  konsekuen: 'tinggi' | 'rendah'
+  premis: { nama: string; nilai: number }[]
+  alpha: number
+  rumus_alpha: string
+  z: number
+  rumus_z: string
+  alpha_z: number
+}
+
+export interface Simulasi {
+  masukan: MasukanSimulasi & { rata_rata: number; murah_penuh: number; mahal_penuh: number; hemat: boolean }
+  variabel: Variabel[]
+  harga_cocok: { nilai: number; rumus: string; tidak_cocok: number; rumus_tidak_cocok: string }
+  aturan: AturanSimulasi[]
+  defuzzifikasi: {
+    jumlah_alpha_z: number
+    jumlah_alpha: number
+    z: number
+    pembilang: string
+    penyebut: string
+    rumus: string
+    ringkas: string
+  }
+}
+
+export async function ambilSimulasi(m: MasukanSimulasi, rata: number, hemat: boolean, signal?: AbortSignal): Promise<Simulasi> {
+  const u = new URLSearchParams({
+    jarak_km: String(m.jarak_km), rating: String(m.rating), harga: String(m.harga), rata: String(rata), hemat: String(hemat)
+  })
+  const r = await periksa(await fetch(`${API_URL}/api/simulasi?${u}`, { signal }))
+  return r.json()
+}
+
 // ---------- Menu Scraping (hanya bila backend lokal dijalankan dengan SCRAPER_AKTIF=1) ----------
 
 export interface Pekerjaan {

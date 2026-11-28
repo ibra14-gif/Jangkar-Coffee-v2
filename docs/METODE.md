@@ -1,6 +1,7 @@
 # Metode: Fuzzy Tsukamoto
 
 Implementasi: `backend/fuzzy_core.py`. Tes: `backend/tests/test_fuzzy_core.py`.
+Tampilan tahap demi tahap di web (grafik dan rumus berisi angka) disusun oleh `backend/penjelasan.py` dari fungsi yang sama.
 
 ## 1. Jarak
 
@@ -12,8 +13,8 @@ Semua fungsi keanggotaan linier. `clamp(x)` membatasi nilai ke 0–1.
 
 | Variabel | Himpunan | Rumus |
 |---|---|---|
-| Jarak (km) | Dekat | `clamp((10 − jarak) / 8)` |
-|  | Jauh | `clamp((jarak − 2) / 8)` |
+| Jarak (km) | Dekat | `clamp((10 − jarak) / 10)` (penuh hanya di 0 km, habis di 10 km) |
+|  | Jauh | `clamp(jarak / 10)` |
 | Rating | Tinggi | `clamp((rating − 4,2) / 0,8)` |
 |  | Rendah | `clamp((5,0 − rating) / 0,8)` |
 | Harga Americano (Rp) | Murah | 1 sampai 80% rata-rata wilayah, turun linier ke 0 tepat di rata-rata |
@@ -89,7 +90,7 @@ Tidak ada suku yang turun saat kriterianya membaik, jadi z* monoton. Dijaga oleh
 
 ### Contoh hitungan
 
-Jarak 4 km (dekat 0,75), rating 4,6 (tinggi 0,5), harga cocok 0,5. Ketiga nilai min = 0,5, sehingga keenam α = 0,5,
+Jarak 4 km (dekat 0,6), rating 4,6 (tinggi 0,5), harga cocok 0,5. Ketiga nilai min = 0,5, sehingga keenam α = 0,5,
 semua z = 50, dan z* = 50.
 
 ### Sifat yang perlu diketahui
@@ -99,6 +100,10 @@ semua z = 50, dan z* = 50.
 - Himpunan murah dan sedang diperlakukan sama (keduanya "tidak mahal"), jadi harga di bawah rata-rata wilayah tidak
   menambah skor.
 - Mode Bebas tidak dipengaruhi harga.
+- Aturan dengan α = 0 berarti tidak aktif. Kolom z-nya tetap terisi (aturan "rendah" menunjukkan 100), tetapi
+  `α · z = 0` sehingga tidak ikut menentukan skor.
+- Skor 100 hanya bila jarak 0 km, rating 5,0, dan harga cocok penuh. Sebelumnya himpunan dekat bernilai penuh sampai
+  2 km, sehingga kafe 0,2 km dan 1,8 km sama-sama mendapat 100.
 
 ## Filter (tegas, sebelum diurutkan)
 
