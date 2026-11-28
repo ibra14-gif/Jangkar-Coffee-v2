@@ -52,8 +52,6 @@ function cocokkanKabupaten(teks: string, wilayah: Wilayah[]) {
 export default function AplikasiPage() {
   const [p, setP] = useState<Param>(() => ({ ...AWAL, pilihan: bacaPilihan() }))
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(SIMPAN_MODE) === 'pilih' ? 'pilih' : 'otomatis'))
-  const [berkas, setBerkas] = useState<File | null>(null)
-  const [foto, setFoto] = useState<File[]>([])
   const [meta, setMeta] = useState<Meta | null>(null)
   const [siap, setSiap] = useState(false)
   const [hasil, setHasil] = useState<Hasil | null>(null)
@@ -101,7 +99,7 @@ export default function AplikasiPage() {
   }, [])
 
   // Hitung ulang (di Python) tiap input berubah, dengan jeda singkat supaya tidak membanjiri server.
-  const perluData = siap && !!meta && !meta.tersedia && !berkas
+  const perluData = siap && !!meta && !meta.tersedia
   const perluPilihan = mode === 'pilih' && !p.pilihan.length
 
   useEffect(() => {
@@ -109,7 +107,7 @@ export default function AplikasiPage() {
     const ac = new AbortController()
     const id = setTimeout(() => {
       setMemuat(true)
-      cariRekomendasi({ ...p, pilihan: mode === 'pilih' ? p.pilihan : [] }, berkas, foto, ac.signal)
+      cariRekomendasi({ ...p, pilihan: mode === 'pilih' ? p.pilihan : [] }, null, [], ac.signal)
         .then(h => {
           setHasil(h)
           setGalat(null)
@@ -127,7 +125,7 @@ export default function AplikasiPage() {
       clearTimeout(id)
       ac.abort()
     }
-  }, [siap, perluData, perluPilihan, p, mode, berkas, foto])
+  }, [siap, perluData, perluPilihan, p, mode])
 
   const lokasiSaya = () => {
     setLokasiGalat(null)
@@ -140,7 +138,7 @@ export default function AplikasiPage() {
 
   const kafe = hasil?.hasil ?? []
   const terpilih = kafe[pilih] ?? kafe[0]
-  const wilayah = (berkas ? hasil?.wilayah_tersedia : meta?.wilayah) ?? []
+  const wilayah = meta?.wilayah ?? []
   const scraperAktif = !!meta?.scraper
 
   return (
@@ -152,16 +150,11 @@ export default function AplikasiPage() {
           <FormPreferensi
             p={p}
             ubah={ubahForm}
-            berkas={berkas}
-            setBerkas={setBerkas}
-            foto={foto}
-            setFoto={setFoto}
             wilayah={wilayah}
-            kafe={berkas ? [] : (meta?.kafe ?? [])}
+            kafe={meta?.kafe ?? []}
             mode={mode}
             setMode={setMode}
             scraperAktif={scraperAktif}
-            sumber={meta?.sumber ?? null}
             onLokasiSaya={lokasiSaya}
             lokasiGalat={lokasiGalat}
           />
@@ -279,7 +272,7 @@ export default function AplikasiPage() {
 
           {perluData && !galat && (
             <Kotak ikon={Upload} judul='Belum ada data kafe'>
-              Unggah file Excel hasil scraping Google Maps (sheet <code>Data</code>) lewat panel di sebelah kiri. Foto kafe boleh diunggah sekalian.
+              Data kafe belum tersedia di server. Admin perlu menyinkronkan data hasil scraping terlebih dahulu.
             </Kotak>
           )}
 

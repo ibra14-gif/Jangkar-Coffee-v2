@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Crosshair, ImagePlus, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Crosshair } from 'lucide-react'
 import PilihKafe from '@/components/app/PilihKafe'
 import type { KafeDaftar, Param, Wilayah } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -81,36 +81,24 @@ const alih = (daftar: string[], x: string) => (daftar.includes(x) ? daftar.filte
 export default function FormPreferensi({
   p,
   ubah,
-  berkas,
-  setBerkas,
-  foto,
-  setFoto,
   wilayah,
   kafe,
   mode,
   setMode,
   scraperAktif,
-  sumber,
   onLokasiSaya,
   lokasiGalat
 }: {
   p: Param
   ubah: (b: Partial<Param>) => void
-  berkas: File | null
-  setBerkas: (f: File | null) => void
-  foto: File[]
-  setFoto: (f: File[]) => void
   wilayah: Wilayah[]
   kafe: KafeDaftar[]
   mode: Mode
   setMode: (m: Mode) => void
   scraperAktif: boolean
-  sumber: string | null
   onLokasiSaya: () => void
   lokasiGalat: string | null
 }) {
-  const inputBerkas = useRef<HTMLInputElement>(null)
-  const inputFoto = useRef<HTMLInputElement>(null)
   const kab = p.kabupaten[0] ?? ''
   const kecamatan = useMemo(() => wilayah.find(w => w.kabupaten === kab)?.kecamatan ?? [], [wilayah, kab])
   // Daftar untuk dicentang: kafe di wilayah yang sedang dipilih.
@@ -255,60 +243,6 @@ export default function FormPreferensi({
           <input type='checkbox' checked={p.hanya_24} onChange={e => ubah({ hanya_24: e.target.checked })} className='accent-aksen size-4' />
           Hanya yang buka 24 jam
         </label>
-      </section>
-
-      <section>
-        <p className={judul}>Data</p>
-        <input
-          ref={inputBerkas}
-          type='file'
-          accept='.xlsx'
-          hidden
-          onChange={e => {
-            setBerkas(e.target.files?.[0] ?? null)
-            e.target.value = ''
-          }}
-        />
-        <button
-          type='button'
-          onClick={() => inputBerkas.current?.click()}
-          className='border-garis hover:border-tinta flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
-        >
-          <Upload className='size-4 shrink-0' />
-          <span className='truncate'>{berkas ? berkas.name : 'Unggah Excel sendiri (.xlsx)'}</span>
-        </button>
-        {berkas ? (
-          <button type='button' onClick={() => setBerkas(null)} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
-            <X className='size-3.5' /> Pakai data induk
-          </button>
-        ) : (
-          <p className='text-abu mt-2 text-xs'>{sumber ? `Data induk: ${sumber}` : 'Belum ada data induk, unggah file Excel.'}</p>
-        )}
-
-        <input
-          ref={inputFoto}
-          type='file'
-          accept='image/jpeg,image/png,image/webp'
-          multiple
-          hidden
-          onChange={e => {
-            setFoto(Array.from(e.target.files ?? []))
-            e.target.value = ''
-          }}
-        />
-        <button
-          type='button'
-          onClick={() => inputFoto.current?.click()}
-          className='border-garis hover:border-tinta mt-3 flex w-full cursor-pointer items-center gap-2 rounded-full border bg-white px-4 py-2 text-left text-sm'
-        >
-          <ImagePlus className='size-4 shrink-0' />
-          <span className='truncate'>{foto.length ? `${foto.length} foto dipilih` : 'Unggah foto kafe (opsional)'}</span>
-        </button>
-        {foto.length > 0 && (
-          <button type='button' onClick={() => setFoto([])} className='text-abu hover:text-tinta mt-2 flex cursor-pointer items-center gap-1 text-xs'>
-            <X className='size-3.5' /> Hapus foto
-          </button>
-        )}
       </section>
     </div>
   )
