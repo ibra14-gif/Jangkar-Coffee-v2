@@ -38,9 +38,11 @@ export default function RincianFuzzy({ kafe }: { kafe: Kafe }) {
         {chip('Murah', f.murah)}
         {chip('Sedang', f.sedang)}
         {chip('Mahal', f.mahal)}
+        {/* Backend yang belum diperbarui tidak mengirim nilai ini. */}
+        {f.cocok != null && chip('Harga cocok', f.cocok)}
       </div>
 
-      <p className='text-abu mt-5 mb-2 text-xs font-medium tracking-[0.14em] uppercase'>2. Inferensi (AND = min)</p>
+      <p className='text-abu mt-5 mb-2 text-xs font-medium tracking-[0.14em] uppercase'>2. Inferensi (AND = min, OR = max)</p>
       <div className='overflow-x-auto'>
         <table className='w-full border-collapse text-sm'>
           <thead>

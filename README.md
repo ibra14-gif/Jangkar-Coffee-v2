@@ -7,7 +7,7 @@ Seluruh perhitungan (jarak, keanggotaan fuzzy, inferensi, defuzzifikasi) ditulis
 Data kafe (scraping Google Maps → .xlsx + foto)
         │
         ▼
- Backend Python (FastAPI): baca data → jarak (Haversine) → fuzzifikasi → 5 aturan IF-THEN → defuzzifikasi
+ Backend Python (FastAPI): baca data → jarak (Haversine) → fuzzifikasi → 6 aturan IF-THEN → defuzzifikasi
         │  JSON
         ▼
  Web React: carousel kartu foto yang bisa digeser, tabel, peta, rincian perhitungan
@@ -202,8 +202,8 @@ Rincian kolom ada di [backend/data/README.md](backend/data/README.md).
 ## Metode singkat
 
 Tiga masukan fuzzy: **jarak** (dekat/jauh), **rating** (tinggi/rendah), dan **harga Americano** (murah/sedang/mahal, relatif terhadap rata-rata wilayah).
-Lima aturan IF-THEN, operator AND = min, skor akhir z = Σ(α·z) / Σα, dengan nilai 0–100.
-Mode **Hemat** menjadikan harga mahal berdampak rendah, mode **Bebas** menjadikannya tinggi.
+Enam aturan IF-THEN berpasangan, operator AND = min dan OR = max, skor akhir z = Σ(α·z) / Σα, dengan nilai 0–100.
+Mode **Hemat** menurunkan skor kafe yang mahal, mode **Bebas** mengabaikan harga.
 Rumus lengkap: [docs/METODE.md](docs/METODE.md).
 
 ## Deploy

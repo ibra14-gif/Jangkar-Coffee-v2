@@ -150,13 +150,12 @@ st.map(hasil.head(20).rename(columns={"lng": "lon"}), latitude="lat", longitude=
 if len(hasil):
     with st.expander("Perhitungan fuzzy kafe teratas"):
         t = hasil.iloc[0]
-        z, zs = tsukamoto_tempat(
-            t.jarak_km, t.rating, t.mu_murah, t.mu_sedang, t.mu_mahal, hemat)
+        z, zs = tsukamoto_tempat(t.jarak_km, t.rating, t.mu_mahal, hemat)
         st.write(f"**{t.nama_maps}** — jarak {t.jarak_km:.2f} km, rating {t.rating}")
         st.dataframe(
             pd.DataFrame({
                 "Aturan": RULES,
-                "α (min)": [a for a, _ in zs],
+                "α": [a for a, _ in zs],
                 "z": [zi for _, zi in zs],
                 "α × z": [a * zi for a, zi in zs],
             }),

@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fuzzy_core import haversine, keanggotaan_harga, keanggotaan_harga_pas, label_harga, label_rupiah, tsukamoto_tempat  # noqa: E402
+from fuzzy_core import RULES, haversine, keanggotaan_harga, keanggotaan_harga_pas, label_harga, label_rupiah, tsukamoto_tempat  # noqa: E402
 
 
 class Haversine(unittest.TestCase):
@@ -66,25 +66,68 @@ class HargaAmericano(unittest.TestCase):
         self.assertEqual(label_rupiah(18000), "Rp 18.000")
 
 
-class Tsukamoto(unittest.TestCase):
-    def test_dekat_rating_tinggi_murah_skor_tinggi(self):
-        z, _ = tsukamoto_tempat(0.5, 5.0, 1, 0, 0)
-        self.assertGreater(z, 90)
+def skor(jarak, rating, harga, hemat=True):
+    """Skor akhir dengan rata-rata harga wilayah Rp 20.000."""
+    return tsukamoto_tempat(jarak, rating, keanggotaan_harga_pas(harga, 20000)[2], hemat)[0]
 
-    def test_jauh_skor_nol(self):
-        z, _ = tsukamoto_tempat(15, 5.0, 1, 0, 0)
-        self.assertAlmostEqual(z, 0.0)
+
+class Tsukamoto(unittest.TestCase):
+    def test_semua_baik_skor_100(self):
+        self.assertAlmostEqual(skor(0.5, 5.0, 16000), 100.0)
+
+    def test_semua_buruk_skor_0(self):
+        self.assertAlmostEqual(skor(15, 4.0, 25000), 0.0)
+
+    def test_satu_kriteria_buruk_skor_sepertiga(self):
+        for jarak, rating, harga in ((15, 5.0, 16000), (0.5, 4.0, 16000), (0.5, 5.0, 25000)):
+            self.assertAlmostEqual(skor(jarak, rating, harga), 100 / 3)
 
     def test_mode_hemat_menghukum_harga_mahal(self):
-        hemat, _ = tsukamoto_tempat(0.5, 5.0, 0, 0, 1, hemat=True)
-        bebas, _ = tsukamoto_tempat(0.5, 5.0, 0, 0, 1, hemat=False)
-        self.assertLess(hemat, bebas)
+        self.assertLess(skor(0.5, 5.0, 25000, hemat=True), skor(0.5, 5.0, 25000, hemat=False))
 
-    def test_skor_dalam_0_sampai_100_dan_ada_lima_aturan(self):
-        z, zs = tsukamoto_tempat(3, 4.5, 0.2, 0.6, 0.2)
+    def test_mode_bebas_tidak_dipengaruhi_harga(self):
+        self.assertEqual(skor(4, 4.6, 12000, hemat=False), skor(4, 4.6, 28000, hemat=False))
+
+    def test_contoh_hitungan_manual(self):
+        # jarak 4 km: dekat 0,75; rating 4,6: tinggi 0,5; mahal 0,5: cocok 0,5
+        z, zs = tsukamoto_tempat(4, 4.6, 0.5)
+        for alpha, zi in zs:
+            self.assertAlmostEqual(alpha, 0.5)
+            self.assertAlmostEqual(zi, 50.0)
+        self.assertAlmostEqual(z, 50.0)
+
+    def test_skor_dalam_0_sampai_100_dan_ada_enam_aturan(self):
+        z, zs = tsukamoto_tempat(3, 4.5, 0.2)
         self.assertTrue(0 <= z <= 100)
-        self.assertEqual(len(zs), 5)
+        self.assertEqual((len(zs), len(RULES)), (6, 6))
         self.assertFalse(math.isnan(z))
+
+
+class Monoton(unittest.TestCase):
+    """Kafe yang lebih dekat, ratingnya lebih tinggi, atau lebih murah tidak boleh mendapat skor lebih rendah."""
+
+    JARAK = [i / 2 for i in range(31)]
+    RATING = [i / 10 for i in range(35, 51)]
+    HARGA = list(range(12000, 28001, 500))
+
+    def periksa(self, hemat):
+        tabel = [[[skor(j, r, h, hemat) for h in self.HARGA] for r in self.RATING] for j in self.JARAK]
+        for a, j in enumerate(self.JARAK):
+            for b, r in enumerate(self.RATING):
+                for c, h in enumerate(self.HARGA):
+                    s, titik = tabel[a][b][c], f"jarak {j}, rating {r}, harga {h}"
+                    if a:
+                        self.assertLessEqual(s, tabel[a - 1][b][c] + 1e-9, titik)
+                    if b:
+                        self.assertGreaterEqual(s, tabel[a][b - 1][c] - 1e-9, titik)
+                    if c:
+                        self.assertLessEqual(s, tabel[a][b][c - 1] + 1e-9, titik)
+
+    def test_mode_hemat(self):
+        self.periksa(True)
+
+    def test_mode_bebas(self):
+        self.periksa(False)
 
 
 if __name__ == "__main__":

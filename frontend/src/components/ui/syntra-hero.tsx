@@ -885,7 +885,7 @@ const STAGES = [
   },
   {
     title: 'Aturan IF-THEN',
-    items: ['5 aturan', 'AND = min', 'Hemat / Bebas'],
+    items: ['6 aturan', 'Min / Max', 'Hemat / Bebas'],
     note: 'z = 100·α atau 100·(1−α)',
     icon: 'weights',
     side: 'left'

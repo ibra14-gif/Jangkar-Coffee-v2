@@ -11,7 +11,9 @@ from urllib.parse import quote_plus
 
 import pandas as pd
 
-from fuzzy_core import RULES, batas_harga, fuzzifikasi, haversine, keanggotaan_harga_pas, label_rupiah, tsukamoto_tempat
+from fuzzy_core import (
+    RULES, batas_harga, fuzzifikasi, harga_cocok, haversine, keanggotaan_harga_pas, label_rupiah, tsukamoto_tempat,
+)
 
 WAJIB = ["nama_maps", "rating", "lat", "lng"]
 JENIS_UTAMA = ["Kedai Kopi", "Kafe"]
@@ -169,8 +171,8 @@ def hitung(df: pd.DataFrame, lat: float, lng: float, hemat: bool, rata) -> pd.Da
     for i, nama in enumerate(("mu_murah", "mu_sedang", "mu_mahal")):
         df[nama] = [m[i] for m in mu]
     df["skor"] = pd.to_numeric([
-        tsukamoto_tempat(r.jarak_km, r.rating, r.mu_murah, r.mu_sedang, r.mu_mahal, hemat)[0]
-        if r.mu_murah is not None and pd.notna(r.mu_murah) else None
+        tsukamoto_tempat(r.jarak_km, r.rating, r.mu_mahal, hemat)[0]
+        if r.mu_mahal is not None and pd.notna(r.mu_mahal) else None
         for r in df.itertuples()
     ], errors="coerce")
     return df
@@ -196,7 +198,7 @@ def link_rute(lat: float, lng: float, kueri_maps: str) -> str:
 
 def rincian(baris, hemat: bool, rata) -> dict:
     """Langkah-langkah perhitungan fuzzy satu kafe: harga masukan, fuzzifikasi, tiap aturan, z akhir."""
-    z, zs = tsukamoto_tempat(baris.jarak_km, baris.rating, baris.mu_murah, baris.mu_sedang, baris.mu_mahal, hemat)
+    z, zs = tsukamoto_tempat(baris.jarak_km, baris.rating, baris.mu_mahal, hemat)
     murah_penuh, _, mahal_penuh = batas_harga(rata)
     return {
         "harga": {
@@ -212,6 +214,7 @@ def rincian(baris, hemat: bool, rata) -> dict:
             "murah": float(baris.mu_murah),
             "sedang": float(baris.mu_sedang),
             "mahal": float(baris.mu_mahal),
+            "cocok": float(harga_cocok(baris.mu_mahal, hemat)),
         },
         "aturan": [
             {"aturan": nama, "alpha": a, "z": zi, "alpha_z": a * zi} for nama, (a, zi) in zip(RULES, zs)

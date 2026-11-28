@@ -36,17 +36,25 @@ Contoh: rata-rata Rp 20.000 → murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 22
 
 Cara lama (rentang harga per orang dari Maps, `keanggotaan_harga()`) masih ada di kode untuk perbandingan, tetapi tidak dipakai lagi.
 
-## 3. Inferensi (5 aturan, AND = min)
+## 3. Inferensi (6 aturan, AND = min, OR = max)
+
+Harga masuk ke aturan lewat satu derajat, **harga cocok**:
+
+| Mode | Harga cocok | Harga tidak cocok |
+|---|---|---|
+| **Hemat** | `1 − mahal` (sama dengan murah + sedang) | `mahal` |
+| **Bebas** | `1` (semua harga cocok) | `0` |
 
 | Aturan | Kondisi | Konsekuen |
 |---|---|---|
-| R1 | dekat AND rating tinggi AND harga murah | skor tinggi |
-| R2 | dekat AND rating tinggi AND harga sedang | skor tinggi |
-| R3 | dekat AND rating tinggi AND harga mahal | rendah (mode **Hemat**) / tinggi (mode **Bebas**) |
-| R4 | dekat AND rating rendah | skor rendah |
-| R5 | jauh | skor rendah |
+| R1 | dekat AND rating tinggi | skor tinggi |
+| R2 | jauh OR rating rendah | skor rendah |
+| R3 | dekat AND harga cocok | skor tinggi |
+| R4 | jauh OR harga tidak cocok | skor rendah |
+| R5 | rating tinggi AND harga cocok | skor tinggi |
+| R6 | rating rendah OR harga tidak cocok | skor rendah |
 
-Kekuatan aturan α adalah nilai minimum dari semua premisnya (R5 hanya satu premis, jadi α = `jauh`).
+Kekuatan aturan α adalah nilai minimum premisnya untuk AND, dan nilai maksimum untuk OR.
 
 ## 4. Konsekuen monoton Tsukamoto
 
@@ -58,7 +66,39 @@ Skor 0–100. Setiap aturan menghasilkan nilai tegas z dari α-nya:
 ## 5. Defuzzifikasi
 
 Rata-rata terbobot: `z* = Σ(α · z) / Σα`. Bila Σα = 0, skor 0.
-Kafe diurutkan dari z* tertinggi.
+Kafe diurutkan dari z* tertinggi; bila sama, yang lebih dekat didahulukan.
+
+## 6. Mengapa aturannya berpasangan
+
+Skor harus **monoton**: kafe yang lebih dekat, ratingnya lebih tinggi, atau (mode Hemat) lebih murah tidak boleh
+mendapat skor lebih rendah. Rancangan sebelumnya (5 aturan, hanya AND) melanggarnya. Contoh: kafe 0,75 km berrating
+5,0 mendapat 0, sedangkan kafe 4 km berrating 4,6 yang lebih mahal mendapat 55.
+
+Tiap pasangan berisi satu aturan "tinggi" dengan α = a, dan lawannya "rendah" dengan α = 1 − a, karena
+`max(1 − x, 1 − y) = 1 − min(x, y)`. Maka:
+
+- aturan tinggi: `α · z = a · 100a`
+- aturan rendah: `α · z = (1 − a) · 100 · (1 − (1 − a)) = 100a(1 − a)`
+- jumlah `α · z` pasangan = `100a`, jumlah α pasangan = `1`
+
+Untuk ketiga pasangan, rata-rata terbobotnya menjadi:
+
+`z* = 100 · [min(dekat, tinggi) + min(dekat, cocok) + min(tinggi, cocok)] / 3`
+
+Tidak ada suku yang turun saat kriterianya membaik, jadi z* monoton. Dijaga oleh tes `Monoton`.
+
+### Contoh hitungan
+
+Jarak 4 km (dekat 0,75), rating 4,6 (tinggi 0,5), harga cocok 0,5. Ketiga nilai min = 0,5, sehingga keenam α = 0,5,
+semua z = 50, dan z* = 50.
+
+### Sifat yang perlu diketahui
+
+- Satu kriteria yang buruk sepenuhnya tidak membuat skor 0: bila dua lainnya sempurna, skornya 33,33. Kafe yang jauh
+  masih bisa mendapat nilai, jadi batasi dengan filter jarak maksimum.
+- Himpunan murah dan sedang diperlakukan sama (keduanya "tidak mahal"), jadi harga di bawah rata-rata wilayah tidak
+  menambah skor.
+- Mode Bebas tidak dipengaruhi harga.
 
 ## Filter (tegas, sebelum diurutkan)
 

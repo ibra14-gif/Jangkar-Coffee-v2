@@ -36,7 +36,7 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 ## Keputusan
 
 - **Hosting backend:** PythonAnywhere (gratis, tanpa kartu kredit) dengan `wsgi_flask.py`. Render minta kartu, Hugging Face Spaces kini mewajibkan paket berbayar untuk Space Docker, dan FastAPI lewat adapter `a2wsgi` macet di PythonAnywhere karena server webnya tidak menjalankan thread. Logika API ada di `layanan.py` sehingga FastAPI (lokal) dan Flask (server) membalas sama; tes API menjalankan kasus yang sama ke keduanya.
-- **Model:** model dari zip dosen (3 masukan, 5 aturan, konsekuen monoton), bukan model 4 kriteria berbobot dari repo SpotWise lama.
+- **Model:** dasar dari zip dosen (3 masukan, konsekuen monoton), bukan model 4 kriteria berbobot dari repo SpotWise lama. 5 aturan aslinya diganti 6 aturan berpasangan karena urutan skornya terbalik (METODE.md bagian 6); perubahan ini belum dikonfirmasi ke dosen.
 - **Perhitungan wajib Python:** ketentuan tugas. Frontend tidak menghitung skor; ia hanya mengirim input dan menampilkan hasil dari API.
 - **Satu web:** beranda dan aplikasi dalam satu proyek React, dipisah lewat hash (`#/`, `#/app`) supaya jalan di GitHub Pages tanpa pengaturan server.
 - **Hitung ulang otomatis:** tiap input berubah, web memanggil API lagi (jeda 350 ms, permintaan lama dibatalkan).

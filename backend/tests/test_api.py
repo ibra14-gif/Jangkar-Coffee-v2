@@ -101,7 +101,7 @@ class _KasusApi:
         self.assertEqual(skor, sorted(skor, reverse=True))
         h = j["hasil"][0]
         self.assertEqual(h["peringkat"], 1)
-        self.assertEqual(len(h["perhitungan"]["aturan"]), 5)
+        self.assertEqual(len(h["perhitungan"]["aturan"]), 6)
         self.assertAlmostEqual(h["perhitungan"]["z_akhir"], h["skor"])
         self.assertTrue(h["maps"].startswith("https://www.google.com/maps/search/"))
         self.assertIn("destination=", h["rute"])

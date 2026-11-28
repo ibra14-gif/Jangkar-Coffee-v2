@@ -70,12 +70,18 @@ def label_harga(hmin, hmax):
 
 
 RULES = [
-    "R1: IF dekat AND rating tinggi AND harga murah THEN skor tinggi",
-    "R2: IF dekat AND rating tinggi AND harga sedang THEN skor tinggi",
-    "R3: IF dekat AND rating tinggi AND harga mahal THEN skor rendah (mode Hemat) / tinggi (mode Bebas)",
-    "R4: IF dekat AND rating rendah THEN skor rendah",
-    "R5: IF jauh THEN skor rendah",
+    "R1: IF dekat AND rating tinggi THEN skor tinggi",
+    "R2: IF jauh OR rating rendah THEN skor rendah",
+    "R3: IF dekat AND harga cocok THEN skor tinggi",
+    "R4: IF jauh OR harga tidak cocok THEN skor rendah",
+    "R5: IF rating tinggi AND harga cocok THEN skor tinggi",
+    "R6: IF rating rendah OR harga tidak cocok THEN skor rendah",
 ]
+
+
+def harga_cocok(mu_mahal, hemat):
+    """Derajat harga cocok. Mode Hemat: tidak mahal (1 - mahal). Mode Bebas: semua harga cocok."""
+    return 1 - mu_mahal if hemat else 1.0
 
 
 def fuzzifikasi(jarak_km, rating):
@@ -88,19 +94,21 @@ def fuzzifikasi(jarak_km, rating):
     }
 
 
-def tsukamoto_tempat(jarak_km, rating, mu_murah, mu_sedang, mu_mahal, hemat=True):
+def tsukamoto_tempat(jarak_km, rating, mu_mahal, hemat=True):
+    """(z akhir 0-100, [(alpha, z) tiap aturan, urut seperti RULES])."""
     # 1) Fuzzifikasi
     f = fuzzifikasi(jarak_km, rating)
-    dekat, jauh, r_tinggi, r_rendah = f["dekat"], f["jauh"], f["rating_tinggi"], f["rating_rendah"]
-    # 2) Inferensi (AND = MIN). Konsekuen: Tinggi -> z = 100*a ; Rendah -> z = 100*(1-a)
-    hasil_mahal = "rendah" if hemat else "tinggi"
-    rules = [
-        (min(dekat, r_tinggi, mu_murah), "tinggi"),     # R1
-        (min(dekat, r_tinggi, mu_sedang), "tinggi"),    # R2
-        (min(dekat, r_tinggi, mu_mahal), hasil_mahal),  # R3
-        (min(dekat, r_rendah), "rendah"),               # R4
-        (jauh, "rendah"),                               # R5
-    ]
+    cocok = harga_cocok(mu_mahal, hemat)
+    jarak = (f["dekat"], f["jauh"])
+    nilai = (f["rating_tinggi"], f["rating_rendah"])
+    harga = (cocok, 1 - cocok)
+    # 2) Inferensi. Aturan berpasangan: "tinggi" memakai AND = MIN, lawannya "rendah" memakai OR = MAX.
+    # Karena alpha tiap pasangan berjumlah 1, skor tidak turun saat salah satu kriteria membaik.
+    rules = []
+    for (baik_1, buruk_1), (baik_2, buruk_2) in ((jarak, nilai), (jarak, harga), (nilai, harga)):
+        rules.append((min(baik_1, baik_2), "tinggi"))
+        rules.append((max(buruk_1, buruk_2), "rendah"))
+    # Konsekuen monoton: Tinggi -> z = 100*a ; Rendah -> z = 100*(1-a)
     zs = [(a, 100 * a if k == "tinggi" else 100 * (1 - a)) for a, k in rules]
     # 3) Defuzzifikasi: rata-rata terbobot
     den = sum(a for a, _ in zs)

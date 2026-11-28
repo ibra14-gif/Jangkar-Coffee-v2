@@ -26,6 +26,7 @@ export interface Perhitungan {
     murah: number
     sedang: number
     mahal: number
+    cocok: number
   }
   aturan: Aturan[]
   z_akhir: number
