@@ -461,7 +461,7 @@ def hitung_rekomendasi(lat, lng, hemat=True, maks_km=10, kecamatan=(), jenis=(),
     """Hitung skor fuzzy Tsukamoto tiap kafe dari lokasi pengguna, lalu kembalikan yang terbaik.
 
     `pilihan` = id kafe yang dipilih sendiri (mode 'Bandingkan pilihan saya'); filter lain tetap berlaku.
-    Rata-rata harga Americano (dasar himpunan murah/sedang/mahal) dihitung dari kafe di wilayah yang dipilih.
+    Rata-rata harga Americano (dasar himpunan murah/mahal) dihitung dari kafe di wilayah yang dipilih.
     """
     periksa_masukan(lat, lng, maks_km, limit)
     sumber, df = ambil_data(berkas)

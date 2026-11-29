@@ -263,7 +263,7 @@ export default function FormPreferensi({
             ]}
           />
           <p className='text-abu mt-2 text-xs'>
-            {p.hemat ? 'Americano yang lebih mahal dari rata-rata wilayah dinilai kurang baik.' : 'Harga tidak mengurangi skor.'}
+            {p.hemat ? 'Makin mahal Americano dibanding rata-rata wilayah, makin rendah nilainya.' : 'Harga tidak mengurangi skor.'}
           </p>
           <ul className='mt-4 text-sm'>
             {KRITERIA.map(k => (

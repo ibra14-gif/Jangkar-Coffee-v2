@@ -879,7 +879,7 @@ const STAGES = [
     title: 'Fuzzy Tsukamoto',
     items: ['Fuzzifikasi', 'Inferensi', 'Defuzzifikasi'],
     note: 'z* = Σ(α·z) / Σα',
-    tags: ['Dekat/Jauh', 'Rating Tinggi/Rendah', 'Murah/Sedang/Mahal'],
+    tags: ['Dekat/Jauh', 'Rating Tinggi/Rendah', 'Murah/Mahal'],
     side: 'right',
     main: true
   },

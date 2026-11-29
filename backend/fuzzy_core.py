@@ -17,25 +17,23 @@ def haversine(lat1, lng1, lat2, lng2):
 
 
 BATAS_MURAH = 0.80  # murah penuh bila harga <= 80% rata-rata (20% di bawah rata-rata)
-BATAS_MAHAL = 1.10  # mahal penuh bila harga >= 110% rata-rata (10% di atas rata-rata)
+BATAS_MAHAL = 1.20  # mahal penuh bila harga >= 120% rata-rata (20% di atas rata-rata)
 
 
 def batas_harga(rata):
-    """Titik-titik himpunan harga untuk rata-rata harga Americano wilayah: (murah penuh, rata-rata, mahal penuh)."""
-    return BATAS_MURAH * rata, rata, BATAS_MAHAL * rata
+    """Titik-titik himpunan harga untuk rata-rata harga Americano wilayah: (murah penuh, mahal penuh)."""
+    return BATAS_MURAH * rata, BATAS_MAHAL * rata
 
 
 def keanggotaan_harga_pas(harga, rata):
-    """Derajat (murah, sedang, mahal) untuk harga Americano pas (satu angka), relatif terhadap rata-rata wilayah.
+    """Derajat (murah, mahal) untuk harga Americano pas (satu angka), relatif terhadap rata-rata wilayah.
 
-    Murah: 1 sampai 80% rata-rata, turun linier ke 0 tepat di rata-rata.
-    Mahal: 0 sampai rata-rata, naik linier ke 1 di 110% rata-rata.
-    Sedang = 1 - murah - mahal (segitiga dengan puncak di rata-rata).
+    Mahal: 0 sampai 80% rata-rata, naik linier ke 1 di 120% rata-rata (0,5 tepat di rata-rata).
+    Murah = 1 - mahal.
     """
-    murah_penuh, tengah, mahal_penuh = batas_harga(rata)
-    murah = clamp((tengah - harga) / (tengah - murah_penuh))
-    mahal = clamp((harga - tengah) / (mahal_penuh - tengah))
-    return murah, max(0.0, 1 - murah - mahal), mahal
+    murah_penuh, mahal_penuh = batas_harga(rata)
+    mahal = clamp((harga - murah_penuh) / (mahal_penuh - murah_penuh))
+    return 1 - mahal, mahal
 
 
 def label_rupiah(harga):
@@ -102,7 +100,7 @@ RULES = [_teks_aturan(i, *aturan) for i, aturan in enumerate(ATURAN, start=1)]
 
 
 def harga_cocok(mu_mahal, hemat):
-    """Derajat harga cocok. Mode Hemat: tidak mahal (1 - mahal). Mode Bebas: semua harga cocok."""
+    """Derajat harga cocok. Mode Hemat: 1 - mahal (sama dengan murah). Mode Bebas: semua harga cocok."""
     return 1 - mu_mahal if hemat else 1.0
 
 

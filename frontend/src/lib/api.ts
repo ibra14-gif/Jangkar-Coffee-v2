@@ -24,7 +24,6 @@ export interface Perhitungan {
     rating_tinggi: number
     rating_rendah: number
     murah: number
-    sedang: number
     mahal: number
     cocok: number
   }

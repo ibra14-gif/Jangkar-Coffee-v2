@@ -2,7 +2,7 @@
 
 Harga yang dinilai fuzzy = harga Americano pas dari foto menu. Kafe tanpa Americano tetapi punya Café Latte
 diberi Americano dari kafe lain yang harga Latte-nya sama (atau paling dekat). Kafe tanpa keduanya tetap
-ditampilkan tetapi tidak dirangking. Himpunan murah/sedang/mahal relatif terhadap rata-rata harga Americano
+ditampilkan tetapi tidak dirangking. Himpunan murah/mahal relatif terhadap rata-rata harga Americano
 di wilayah yang dipilih (lihat fuzzy_core.keanggotaan_harga_pas).
 """
 import hashlib
@@ -167,8 +167,8 @@ def hitung(df: pd.DataFrame, lat: float, lng: float, hemat: bool, rata) -> pd.Da
     """Tambah kolom jarak_km, keanggotaan harga, dan skor (z akhir Tsukamoto, 0–100). Kafe tanpa harga: skor kosong."""
     df = df.copy()
     df["jarak_km"] = [haversine(lat, lng, a, b) for a, b in zip(df["lat"], df["lng"])]
-    mu = [keanggotaan_harga_pas(h, rata) if rata and pd.notna(h) else (None, None, None) for h in df["harga_kopi"]]
-    for i, nama in enumerate(("mu_murah", "mu_sedang", "mu_mahal")):
+    mu = [keanggotaan_harga_pas(h, rata) if rata and pd.notna(h) else (None, None) for h in df["harga_kopi"]]
+    for i, nama in enumerate(("mu_murah", "mu_mahal")):
         df[nama] = [m[i] for m in mu]
     df["skor"] = pd.to_numeric([
         tsukamoto_tempat(r.jarak_km, r.rating, r.mu_mahal, hemat)[0]
@@ -254,7 +254,7 @@ def link_rute(lat: float, lng: float, kueri_maps: str) -> str:
 def rincian(baris, hemat: bool, rata) -> dict:
     """Langkah-langkah perhitungan fuzzy satu kafe: harga masukan, fuzzifikasi, tiap aturan, z akhir."""
     z, zs = tsukamoto_tempat(baris.jarak_km, baris.rating, baris.mu_mahal, hemat)
-    murah_penuh, _, mahal_penuh = batas_harga(rata)
+    murah_penuh, mahal_penuh = batas_harga(rata)
     return {
         "harga": {
             "americano": float(baris.harga_kopi),
@@ -267,7 +267,6 @@ def rincian(baris, hemat: bool, rata) -> dict:
         "fuzzifikasi": {
             **fuzzifikasi(baris.jarak_km, baris.rating),
             "murah": float(baris.mu_murah),
-            "sedang": float(baris.mu_sedang),
             "mahal": float(baris.mu_mahal),
             "cocok": float(harga_cocok(baris.mu_mahal, hemat)),
         },

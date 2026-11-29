@@ -1,13 +1,12 @@
 import type { AturanSimulasi, Variabel } from '@/lib/api'
 import { koma } from '@/lib/api'
 
-/** Satu warna per makna di semua grafik: biru = sisi baik, jingga = sisi buruk, hijau toska = sedang. */
+/** Satu warna per makna di semua grafik: biru = sisi baik, jingga = sisi buruk. */
 export const WARNA: Record<string, string> = {
   dekat: '#257de0',
   rating_tinggi: '#257de0',
   murah: '#257de0',
   tinggi: '#257de0',
-  sedang: '#00b894',
   jauh: '#f47230',
   rating_rendah: '#f47230',
   mahal: '#f47230',

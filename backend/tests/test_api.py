@@ -156,7 +156,7 @@ class _KasusApi:
         self.assertNotIn("Jauh Mahal", [h["nama"] for h in j["hasil"]])
 
     def test_mode_hemat_dan_bebas_beda_untuk_harga_mahal(self):
-        # Rata-rata 30 rb: 40 rb >= 110% rata-rata, jadi mahal penuh.
+        # Rata-rata 30 rb: 40 rb >= 120% rata-rata, jadi mahal penuh.
         mahal = _xlsx([
             {"nama_maps": "Mahal", "rating": 5.0, "lat": -7.7601, "lng": 110.409, "harga_americano": 40000},
             {"nama_maps": "Murah", "rating": 5.0, "lat": -7.7602, "lng": 110.409, "harga_americano": 20000},

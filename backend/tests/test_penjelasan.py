@@ -26,7 +26,7 @@ class Penjelasan(unittest.TestCase):
     def test_skor_sama_dengan_perhitungan_rekomendasi(self):
         for d, r, h, hemat in MASUKAN:
             j = jelaskan(d, r, h, 18728.0, hemat)
-            z, zs = tsukamoto_tempat(d, r, keanggotaan_harga_pas(h, 18728.0)[2], hemat)
+            z, zs = tsukamoto_tempat(d, r, keanggotaan_harga_pas(h, 18728.0)[1], hemat)
             self.assertEqual(j["defuzzifikasi"]["z"], z)
             self.assertEqual([(a["alpha"], a["z"]) for a in j["aturan"]], zs)
 
@@ -47,7 +47,8 @@ class Penjelasan(unittest.TestCase):
         j = jelaskan(4, 4.6, 21000, 20000)
         jarak, _, harga = j["variabel"]
         self.assertEqual(jarak["himpunan"][0]["rumus"], "(10 − 4,000) / 10 = 0,600")
-        self.assertEqual(harga["himpunan"][2]["rumus"], "(21.000 − 20.000) / (22.000 − 20.000) = 0,500")
+        self.assertEqual([s["kunci"] for s in harga["himpunan"]], ["murah", "mahal"])
+        self.assertEqual(harga["himpunan"][1]["rumus"], "(21.000 − 16.000) / (24.000 − 16.000) = 0,625")
         self.assertEqual(j["aturan"][0]["rumus_alpha"], "min(0,600; 0,500) = 0,500")
         self.assertEqual(j["aturan"][1]["rumus_z"], "100 × (1 − 0,500) = 50,00")
 

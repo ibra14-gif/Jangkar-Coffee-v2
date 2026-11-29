@@ -60,7 +60,8 @@ function Masukan({ s, kafe, simulasi }: { s: Simulasi; kafe: Kafe; simulasi: boo
       </div>
       <p className='mt-4 text-sm leading-relaxed'>
         Mode <b>{m.hemat ? 'Hemat' : 'Bebas'}</b>. Rata-rata harga Americano {rupiah(m.rata_rata)}: murah penuh bila ≤ {rupiah(m.murah_penuh)}, mahal
-        penuh bila ≥ {rupiah(m.mahal_penuh)}. Ketiga angka tegas ini diubah menjadi derajat keanggotaan (0 sampai 1) pada tahap berikutnya.
+        penuh bila ≥ {rupiah(m.mahal_penuh)}, di antaranya bernilai sebagian. Ketiga angka tegas ini diubah menjadi derajat keanggotaan (0 sampai 1) pada
+        tahap berikutnya.
       </p>
     </>
   )

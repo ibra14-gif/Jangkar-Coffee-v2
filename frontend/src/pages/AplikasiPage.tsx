@@ -221,7 +221,7 @@ export default function AplikasiPage() {
               </div>
               <p className='text-abu mb-4 text-sm'>
                 {hasil.harga_rata_label
-                  ? `Rata-rata harga Americano di wilayah ini ${hasil.harga_rata_label}: murah bila ≤ 80% rata-rata, mahal bila ≥ 110%.`
+                  ? `Rata-rata harga Americano di wilayah ini ${hasil.harga_rata_label}: murah penuh bila ≤ 80% rata-rata, mahal penuh bila ≥ 120%.`
                   : 'Belum ada kafe berharga Americano/Latte di wilayah ini, jadi belum ada yang bisa dirangking.'}
                 {hasil.jumlah_tanpa_harga > 0 && ` ${hasil.jumlah_tanpa_harga} kafe belum punya harga dan tidak ikut dirangking.`}
               </p>

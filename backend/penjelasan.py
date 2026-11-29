@@ -70,32 +70,31 @@ def _variabel_rating(r):
 
 
 def _variabel_harga(h, rata):
-    murah_penuh, tengah, mahal_penuh = batas_harga(rata)
-    murah, sedang, mahal = keanggotaan_harga_pas(h, rata)
-    titik = [min(0.5 * rata, h), murah_penuh, tengah, mahal_penuh, max(1.5 * rata, h)]
+    murah_penuh, mahal_penuh = batas_harga(rata)
+    murah, mahal = keanggotaan_harga_pas(h, rata)
+    # Rata-rata ikut jadi titik supaya labelnya tampil di sumbu (di sana kedua derajat 0,5).
+    titik = [min(0.5 * rata, h), murah_penuh, rata, mahal_penuh, max(1.5 * rata, h)]
+    lebar = mahal_penuh - murah_penuh
+    pembagi = f"({ribuan(mahal_penuh)} − {ribuan(murah_penuh)})"
     return {
         "kunci": "harga", "nama": "Harga Americano", "nilai": h, "domain": [titik[0], titik[-1]], "titik": titik,
         "himpunan": [
             _himpunan("murah", "Murah", murah,
-                      _rumus(f"({ribuan(tengah)} − {ribuan(h)}) / ({ribuan(tengah)} − {ribuan(murah_penuh)})",
-                             (tengah - h) / (tengah - murah_penuh), murah),
+                      _rumus(f"({ribuan(mahal_penuh)} − {ribuan(h)}) / {pembagi}", (mahal_penuh - h) / lebar, murah),
                       titik, lambda x: keanggotaan_harga_pas(x, rata)[0]),
-            _himpunan("sedang", "Sedang", sedang, f"1 − {angka(murah)} − {angka(mahal)} = {angka(sedang)}",
-                      titik, lambda x: keanggotaan_harga_pas(x, rata)[1]),
             _himpunan("mahal", "Mahal", mahal,
-                      _rumus(f"({ribuan(h)} − {ribuan(tengah)}) / ({ribuan(mahal_penuh)} − {ribuan(tengah)})",
-                             (h - tengah) / (mahal_penuh - tengah), mahal),
-                      titik, lambda x: keanggotaan_harga_pas(x, rata)[2]),
+                      _rumus(f"({ribuan(h)} − {ribuan(murah_penuh)}) / {pembagi}", (h - murah_penuh) / lebar, mahal),
+                      titik, lambda x: keanggotaan_harga_pas(x, rata)[1]),
         ],
     }
 
 
 def jelaskan(jarak_km, rating, harga, rata, hemat=True) -> dict:
     """Seluruh tahap Tsukamoto untuk satu masukan. `rata` = rata-rata harga Americano wilayah."""
-    mahal = keanggotaan_harga_pas(harga, rata)[2]
+    mahal = keanggotaan_harga_pas(harga, rata)[1]
     mu = derajat(jarak_km, rating, mahal, hemat)
     z_akhir, zs = tsukamoto_tempat(jarak_km, rating, mahal, hemat)
-    murah_penuh, _, mahal_penuh = batas_harga(rata)
+    murah_penuh, mahal_penuh = batas_harga(rata)
 
     if hemat:
         rumus_cocok = f"1 − mahal = 1 − {angka(mahal)} = {angka(mu['cocok'])}"

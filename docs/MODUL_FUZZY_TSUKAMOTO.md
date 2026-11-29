@@ -227,36 +227,48 @@ tinggi = (rating − 4,2) / 0,8      rendah = (5,0 − rating) / 0,8
 
 Rating 4,2 ke bawah dianggap rendah penuh.
 
-### 4.3 Harga: murah, sedang, mahal (relatif)
+### 4.3 Harga: murah dan mahal (relatif)
 
 "Mahal" tidak memakai angka tetap. Patokannya **rata-rata harga Americano di wilayah yang dipilih**.
 
 ```text
-murah  = (rata − harga) / (rata − 0,8·rata)
-mahal  = (harga − rata) / (1,1·rata − rata)
-sedang = 1 − murah − mahal
+mahal = (harga − 0,8·rata) / (1,2·rata − 0,8·rata)     (dibatasi 0..1)
+murah = 1 − mahal
+
+ μ        U = murah, M = mahal, X = keduanya
+1,00 | U                                       M
+0,75 |           U                   M
+0,50 |                     X
+0,25 |           M                   U
+0,00 | M                                       U
+     +------------------------------------------
+      80%       90%       100%      110%     120%  dari rata-rata
 ```
 
-| Harga dibanding rata-rata | ≤ 80% | 90% | 100% | 105% | ≥ 110% |
+| Harga dibanding rata-rata | ≤ 80% | 90% | 100% | 110% | ≥ 120% |
 |---|---|---|---|---|---|
-| murah | 1 | 0,5 | 0 | 0 | 0 |
-| sedang | 0 | 0,5 | 1 | 0,5 | 0 |
-| mahal | 0 | 0 | 0 | 0,5 | 1 |
-| **harga cocok** (mode Hemat) | **1** | **1** | **1** | **0,5** | **0** |
+| murah | 1 | 0,75 | 0,5 | 0,25 | 0 |
+| mahal | 0 | 0,25 | 0,5 | 0,75 | 1 |
+| **harga cocok** (mode Hemat) | **1** | **0,75** | **0,5** | **0,25** | **0** |
 
-Contoh bila rata-rata Rp 20.000: murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 22.000.
+Contoh bila rata-rata Rp 20.000: murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 24.000.
+
+**Mengapa 80% sampai 120%?** Rancangan sebelumnya memakai murah, sedang, dan mahal, dengan harga cocok yang baru turun
+di antara 100% dan 110% rata-rata. Pada 287 kafe, hanya 46 yang bernilai sebagian; sisanya 1 atau 0, hampir seperti
+syarat wajib. Rp 12.000 dan Rp 18.500 dinilai sama. Dengan batas 80% dan 120%, 168 kafe bernilai sebagian. Angka 80%
+dan 120% tetap pilihan perancang model, bukan hasil pembelajaran dari data.
 
 ### 4.4 Harga cocok dan dua mode
 
-Aturan tidak memakai murah/sedang/mahal secara langsung, melainkan satu derajat **harga cocok**:
+Aturan tidak memakai murah/mahal secara langsung, melainkan satu derajat **harga cocok**:
 
 | Mode | harga cocok | harga tidak cocok |
 |---|---|---|
 | **Hemat** | 1 − mahal | 1 − harga cocok |
 | **Bebas** | selalu 1 | selalu 0 |
 
-Dalam mode Hemat, harga di bawah atau sama dengan rata-rata dianggap cocok penuh. Himpunan murah dan sedang tetap
-dihitung dan ditampilkan, tetapi keduanya diperlakukan sama oleh aturan.
+Dalam mode Hemat, harga cocok sama dengan derajat murah: penuh sampai 80% rata-rata, 0,5 tepat di rata-rata, dan 0
+mulai 120%.
 
 ### 4.5 Enam aturan
 
@@ -340,13 +352,14 @@ Nilai terkecil `a` menang di dua pasangan, `b` menang di satu pasangan, dan `c` 
 |---|---|
 | 1 km lebih dekat (antara 0 dan 10 km) | dekat + 0,1 |
 | Rating + 0,1 (antara 4,2 dan 5,0) | rating tinggi + 0,125 |
-| Harga turun 1% dari rata-rata (antara 100% dan 110%, mode Hemat) | harga cocok + 0,1 |
-| Harga turun saat sudah di bawah rata-rata | tidak berubah |
+| Harga turun 1% dari rata-rata (antara 80% dan 120%, mode Hemat) | harga cocok + 0,025 |
+| Harga turun saat sudah di bawah 80% rata-rata | tidak berubah |
 
 Artinya:
 
-- **Rating sangat sensitif.** Selisih rating 0,1 setara dengan selisih jarak 1,25 km.
-- **Harga seperti tebing.** Dari "cocok penuh" ke "tidak cocok" hanya butuh kenaikan 10% di atas rata-rata.
+- **Rating sangat sensitif.** Selisih rating 0,1 setara dengan selisih jarak 1,25 km, atau selisih harga 5% dari
+  rata-rata (sekitar Rp 930 bila rata-rata Rp 18.652).
+- **Harga berubah bertahap.** Dari "cocok penuh" ke "tidak cocok" butuh kenaikan sebesar 40% dari rata-rata.
 
 Kenaikan skor per +0,1 derajat: sekitar **6,67 poin** bila kriteria itu terlemah, **3,33 poin** bila menengah, dan
 **0** bila terkuat. Ini berlaku selama urutan ketiga derajat tidak berubah.
@@ -360,9 +373,10 @@ Swasa Cafe: dekat 0,753; rating tinggi 0,875; harga cocok 1,000; **skor 79,35**.
 | 1 km lebih dekat | 0,853 | 0,875 | 1,000 | **86,02** (naik 6,67: yang terlemah membaik) |
 | Rating 5,0 | 0,753 | 1,000 | 1,000 | **83,52** (naik 4,17: yang menengah membaik) |
 | Rating 4,8 | 0,753 | 0,750 | 1,000 | **75,09** (turun) |
-| Harga Rp 18.500 | 0,753 | 0,875 | 1,000 | **79,35** (tetap: masih di bawah rata-rata) |
-| Harga Rp 19.500 | 0,753 | 0,875 | 0,545 | **61,43** (harga menjadi yang terlemah) |
-| Harga Rp 21.000 | 0,753 | 0,875 | 0,000 | **25,09** (jatuh) |
+| Harga Rp 14.500 | 0,753 | 0,875 | 1,000 | **79,35** (tetap: masih di bawah 80% rata-rata) |
+| Harga Rp 17.000 | 0,753 | 0,875 | 0,721 | **73,18** (harga menjadi yang terlemah) |
+| Harga Rp 19.000 | 0,753 | 0,875 | 0,453 | **55,31** (turun jauh) |
+| Harga Rp 23.000 | 0,753 | 0,875 | 0,000 | **25,09** (jatuh) |
 
 Angka memakai rata-rata wilayah Rp 18.652.
 
@@ -373,10 +387,10 @@ Pada lokasi bawaan web, radius 10 km, mode Hemat, dari 218 kafe yang dirangking:
 | Kriteria terlemah | Jumlah kafe |
 |---|---|
 | jarak | 101 |
-| harga | 89 |
-| rating | 28 |
+| harga | 88 |
+| rating | 29 |
 
-Sepuluh teratas semuanya berating minimal 4,8, berjarak paling jauh 6,2 km, dan harga cocoknya minimal 0,81.
+Sepuluh teratas semuanya berating minimal 4,8, berjarak paling jauh 6,2 km, dan harga cocoknya minimal 0,59.
 Angka ini bergantung pada lokasi dan data.
 
 ### 5.6 Yang memengaruhi dan yang tidak
@@ -423,7 +437,7 @@ Total harga Americano 287 kafe = Rp 5.353.000.
 ```text
 rata        = 5.353.000 / 287 = 18.651,57
 murah penuh = 0,8 × 18.651,57 = 14.921,25
-mahal penuh = 1,1 × 18.651,57 = 20.516,72
+mahal penuh = 1,2 × 18.651,57 = 22.381,88
 ```
 
 ### 7.2 Kafe 1: Swasa Cafe
@@ -447,7 +461,7 @@ jarak = 2 × 6371 × asin(√a) = 2,4724 km
 | jauh | 2,4724 / 10 | 0,2472 |
 | rating tinggi | (4,9 − 4,2) / 0,8 | 0,8750 |
 | rating rendah | (5,0 − 4,9) / 0,8 | 0,1250 |
-| mahal | (12.000 − 18.651,57) / (20.516,72 − 18.651,57) = −3,57 → dibatasi | 0 |
+| mahal | (12.000 − 14.921,25) / (22.381,88 − 14.921,25) = −0,39 → dibatasi | 0 |
 | harga cocok | 1 − 0 | 1 |
 | harga tidak cocok | 1 − 1 | 0 |
 
@@ -455,9 +469,9 @@ jarak = 2 × 6371 × asin(√a) = 2,4724 km
 
 | Aturan | α | z | α · z |
 |---|---|---|---|
-| R1 | min(0,7528; 0,8750) = 0,7528 | 100 × 0,7528 = 75,28 | 56,67 |
+| R1 | min(0,7528; 0,8750) = 0,7528 | 100 × 0,7528 = 75,28 | 56,66 |
 | R2 | max(0,2472; 0,1250) = 0,2472 | 100 × (1 − 0,2472) = 75,28 | 18,61 |
-| R3 | min(0,7528; 1) = 0,7528 | 75,28 | 56,67 |
+| R3 | min(0,7528; 1) = 0,7528 | 75,28 | 56,66 |
 | R4 | max(0,2472; 0) = 0,2472 | 75,28 | 18,61 |
 | R5 | min(0,8750; 1) = 0,8750 | 87,50 | 76,56 |
 | R6 | max(0,1250; 0) = 0,1250 | 87,50 | 10,94 |
@@ -469,39 +483,39 @@ jarak = 2 × 6371 × asin(√a) = 2,4724 km
 skor = 238,05 / 3 = 79,35
 ```
 
-Bila angka di kolom α · z yang sudah dibulatkan dijumlahkan, hasilnya 238,06. Selisih 0,01 itu hanya pembulatan.
+Bila angka di kolom α · z yang sudah dibulatkan dijumlahkan, hasilnya 238,04. Selisih 0,01 itu hanya pembulatan.
 
 **Pemeriksaan cepat:** a = 0,7528 dan b = 0,8750, sehingga 100 × (2 × 0,7528 + 0,8750) / 3 = **79,35**. ✔
 
-### 7.3 Kafe 2: Nyante Coffee
+### 7.3 Kafe 2: Eastpresso Coffee and Space
 
-Data: jarak 3,3662 km, rating 4,9, harga Rp 19.000 (sedikit di atas rata-rata).
+Data: jarak 4,4035 km, rating 4,8, harga Rp 18.000 (sedikit di bawah rata-rata).
 
 **Fuzzifikasi**
 
 | Derajat | Hitungan | Hasil |
 |---|---|---|
-| dekat | (10 − 3,3662) / 10 | 0,6634 |
-| jauh | 3,3662 / 10 | 0,3366 |
-| rating tinggi | (4,9 − 4,2) / 0,8 | 0,8750 |
-| rating rendah | (5,0 − 4,9) / 0,8 | 0,1250 |
-| mahal | (19.000 − 18.651,57) / 1.865,16 | 0,1868 |
-| harga cocok | 1 − 0,1868 | 0,8132 |
+| dekat | (10 − 4,4035) / 10 | 0,5597 |
+| jauh | 4,4035 / 10 | 0,4403 |
+| rating tinggi | (4,8 − 4,2) / 0,8 | 0,7500 |
+| rating rendah | (5,0 − 4,8) / 0,8 | 0,2500 |
+| mahal | (18.000 − 14.921,25) / 7.460,63 | 0,4127 |
+| harga cocok | 1 − 0,4127 | 0,5873 |
 
 **Aturan**
 
 | Aturan | α | z | α · z |
 |---|---|---|---|
-| R1 | min(0,6634; 0,8750) = 0,6634 | 66,34 | 44,01 |
-| R2 | max(0,3366; 0,1250) = 0,3366 | 66,34 | 22,33 |
-| R3 | min(0,6634; 0,8132) = 0,6634 | 66,34 | 44,01 |
-| R4 | max(0,3366; 0,1868) = 0,3366 | 66,34 | 22,33 |
-| R5 | min(0,8750; 0,8132) = 0,8132 | 81,32 | 66,13 |
-| R6 | max(0,1250; 0,1868) = 0,1868 | 81,32 | 15,19 |
-| **Jumlah** | **3,0000** | | **214,00** |
+| R1 | min(0,5597; 0,7500) = 0,5597 | 55,97 | 31,32 |
+| R2 | max(0,4403; 0,2500) = 0,4403 | 55,97 | 24,64 |
+| R3 | min(0,5597; 0,5873) = 0,5597 | 55,97 | 31,32 |
+| R4 | max(0,4403; 0,4127) = 0,4403 | 55,97 | 24,64 |
+| R5 | min(0,7500; 0,5873) = 0,5873 | 58,73 | 34,50 |
+| R6 | max(0,2500; 0,4127) = 0,4127 | 58,73 | 24,24 |
+| **Jumlah** | **3,0000** | | **170,66** |
 
 ```text
-skor = 214,00 / 3 = 71,33
+skor = 170,66 / 3 = 56,89
 ```
 
 ### 7.4 Membandingkan peringkat
@@ -510,10 +524,12 @@ skor = 214,00 / 3 = 71,33
 |---|---|---|---|---|---|
 | 1 | Swasa Cafe | **0,753** | 0,875 | 1,000 | 79,35 |
 | 2 | Semuda kopi Maguwoharjo | **0,646** | 0,875 | 1,000 | 72,23 |
-| 3 | Nyante Coffee | **0,663** | 0,875 | 0,813 | 71,33 |
+| 3 | personality.KOPI HQ | **0,497** | 0,875 | 1,000 | 62,28 |
+| 9 | Eastpresso Coffee and Space | **0,560** | 0,750 | 0,587 | 56,89 |
 
-Angka tebal adalah kriteria terlemah. Semuda **lebih jauh** daripada Nyante, tetapi skornya lebih tinggi: kriteria
-menengahnya (0,875) lebih baik daripada milik Nyante (0,813), karena harga Semuda Rp 10.000.
+Angka tebal adalah kriteria terlemah. Eastpresso **lebih dekat** daripada personality.KOPI HQ (4,40 km dibanding
+5,03 km), tetapi skornya lebih rendah: kriteria menengahnya hanya 0,587 (harga Rp 18.000), sedangkan milik
+personality.KOPI HQ 0,875.
 
 ---
 
@@ -575,32 +591,32 @@ def haversine(lat1, lng1, lat2, lng2):
 `r` adalah jari-jari bumi dalam km. Derajat diubah ke radian, lalu rumus Haversine menghitung panjang busur antara dua
 titik. Ini **jarak garis lurus**, bukan jarak tempuh jalan. `** 2` berarti pangkat dua.
 
-#### C. Himpunan harga ([baris 19–38](../backend/fuzzy_core.py#L19-L38))
+#### C. Himpunan harga ([baris 19–36](../backend/fuzzy_core.py#L19-L36))
 
 ```python
 BATAS_MURAH = 0.80  # murah penuh bila harga <= 80% rata-rata (20% di bawah rata-rata)
-BATAS_MAHAL = 1.10  # mahal penuh bila harga >= 110% rata-rata (10% di atas rata-rata)
+BATAS_MAHAL = 1.20  # mahal penuh bila harga >= 120% rata-rata (20% di atas rata-rata)
 
 
 def batas_harga(rata):
-    return BATAS_MURAH * rata, rata, BATAS_MAHAL * rata
+    return BATAS_MURAH * rata, BATAS_MAHAL * rata
 
 
 def keanggotaan_harga_pas(harga, rata):
-    murah_penuh, tengah, mahal_penuh = batas_harga(rata)
-    murah = clamp((tengah - harga) / (tengah - murah_penuh))
-    mahal = clamp((harga - tengah) / (mahal_penuh - tengah))
-    return murah, max(0.0, 1 - murah - mahal), mahal
+    murah_penuh, mahal_penuh = batas_harga(rata)
+    mahal = clamp((harga - murah_penuh) / (mahal_penuh - murah_penuh))
+    return 1 - mahal, mahal
 ```
 
 - Dua angka huruf besar adalah **konstanta**. Mengubahnya menggeser batas murah dan mahal.
 - `batas_harga` mengubah persen menjadi rupiah.
-- `murah` memakai rumus turun, `mahal` memakai rumus naik, dan sedang adalah sisanya.
-- Fungsi mengembalikan tiga angka sekaligus: murah, sedang, mahal.
+- `mahal` memakai rumus naik, dan `murah` adalah kebalikannya (NOT mahal).
+- Fungsi mengembalikan dua angka sekaligus: murah, mahal.
 
-Fungsi `keanggotaan_harga` dan `label_harga` di bawahnya adalah **cara lama** yang tidak dipakai rekomendasi.
+Fungsi `keanggotaan_harga` dan `label_harga` di bawahnya adalah **cara lama** yang tidak dipakai rekomendasi. Fungsi
+lama itu masih memakai tiga himpunan (murah, sedang, mahal), jadi jangan tertukar.
 
-#### D. Konstanta dan aturan ([baris 72–101](../backend/fuzzy_core.py#L72-L101))
+#### D. Konstanta dan aturan ([baris 70–99](../backend/fuzzy_core.py#L70-L99))
 
 ```python
 JARAK_MAKS_KM = 10  # dekat habis dan jauh penuh pada jarak ini
@@ -622,16 +638,16 @@ ATURAN = (
 `NAMA_HIMPUNAN`, `_teks_aturan`, dan `RULES` hanya mengubah aturan itu menjadi kalimat untuk ditampilkan, sehingga
 kalimat di web selalu sama dengan yang dihitung.
 
-#### E. `harga_cocok` ([baris 104](../backend/fuzzy_core.py#L104))
+#### E. `harga_cocok` ([baris 102](../backend/fuzzy_core.py#L102))
 
 ```python
 def harga_cocok(mu_mahal, hemat):
     return 1 - mu_mahal if hemat else 1.0
 ```
 
-Mode Hemat memakai NOT mahal. Mode Bebas selalu 1, jadi harga tidak mengurangi skor.
+Mode Hemat memakai NOT mahal (sama dengan murah). Mode Bebas selalu 1, jadi harga tidak mengurangi skor.
 
-#### F. `fuzzifikasi` dan `derajat` ([baris 109–123](../backend/fuzzy_core.py#L109-L123)), **tahap 1**
+#### F. `fuzzifikasi` dan `derajat` ([baris 107–121](../backend/fuzzy_core.py#L107-L121)), **tahap 1**
 
 ```python
 def fuzzifikasi(jarak_km, rating):
@@ -652,7 +668,7 @@ def derajat(jarak_km, rating, mu_mahal, hemat=True):
 `fuzzifikasi` menghasilkan kamus berisi empat derajat. `derajat` menambahkan dua derajat harga. Tanda `**` berarti
 "salin semua isi kamus tersebut ke sini".
 
-#### G. `tsukamoto_tempat` ([baris 126](../backend/fuzzy_core.py#L126)), **jantung perhitungan**
+#### G. `tsukamoto_tempat` ([baris 124](../backend/fuzzy_core.py#L124)), **jantung perhitungan**
 
 ```python
 def tsukamoto_tempat(jarak_km, rating, mu_mahal, hemat=True):
@@ -709,7 +725,7 @@ def rata_harga(df: pd.DataFrame):
 
 ```python
 df["jarak_km"] = [haversine(lat, lng, a, b) for a, b in zip(df["lat"], df["lng"])]
-mu = [keanggotaan_harga_pas(h, rata) if rata and pd.notna(h) else (None, None, None) for h in df["harga_kopi"]]
+mu = [keanggotaan_harga_pas(h, rata) if rata and pd.notna(h) else (None, None) for h in df["harga_kopi"]]
 ...
 df["skor"] = pd.to_numeric([
     tsukamoto_tempat(r.jarak_km, r.rating, r.mu_mahal, hemat)[0]
@@ -772,7 +788,7 @@ Baris `@app.get(...)` artinya: bila web meminta alamat ini, jalankan fungsi di b
 
 ### 8.7 `penjelasan.py`: bahan grafik
 
-Fungsi [`jelaskan` (baris 93)](../backend/penjelasan.py#L93) memanggil fungsi yang **sama** dari `fuzzy_core.py`, lalu
+Fungsi [`jelaskan` (baris 92)](../backend/penjelasan.py#L92) memanggil fungsi yang **sama** dari `fuzzy_core.py`, lalu
 menambahkan teks rumus berisi angka (misalnya `min(0,753; 0,875) = 0,753`) dan titik-titik garis grafik. Tidak ada
 rumus fuzzy tandingan, sehingga yang ditampilkan pasti sama dengan yang dihitung.
 
@@ -802,7 +818,7 @@ Dari folder `backend/`, jalankan `.venv\Scripts\python.exe`, lalu ketik:
 
 ```python
 from fuzzy_core import keanggotaan_harga_pas, tsukamoto_tempat
-mahal = keanggotaan_harga_pas(21000, 20000)[2]       # 0.5
+mahal = keanggotaan_harga_pas(20000, 20000)[1]       # 0.5
 skor, aturan = tsukamoto_tempat(3, 4.6, mahal)
 print(round(skor, 2))                                # 50.0
 for alfa, z in aturan:
@@ -860,18 +876,19 @@ Kerjakan dulu, baru buka kuncinya. Untuk soal 1 sampai 6, rata-rata harga wilaya
 
 </details>
 
-**Soal 2.** Harga Rp 21.000. Hitung murah, sedang, mahal, dan harga cocok (mode Hemat).
+**Soal 2.** Harga Rp 21.000. Hitung mahal, murah, dan harga cocok (mode Hemat).
 
 <details><summary>Kunci jawaban</summary>
 
-- murah = (20.000 − 21.000) / 4.000 = −0,25 → **0**
-- mahal = (21.000 − 20.000) / 2.000 = **0,5**
-- sedang = 1 − 0 − 0,5 = **0,5**
-- harga cocok = 1 − 0,5 = **0,5**
+Batas: 80% × 20.000 = 16.000 dan 120% × 20.000 = 24.000.
+
+- mahal = (21.000 − 16.000) / 8.000 = **0,625**
+- murah = 1 − 0,625 = **0,375**
+- harga cocok = 1 − 0,625 = **0,375**
 
 </details>
 
-**Soal 3.** Jarak 1 km, rating 4,8, harga Rp 18.000, mode Hemat. Hitung α dan z keenam aturan, lalu skornya.
+**Soal 3.** Jarak 1 km, rating 4,8, harga Rp 16.000, mode Hemat. Hitung α dan z keenam aturan, lalu skornya.
 
 <details><summary>Kunci jawaban</summary>
 
@@ -895,7 +912,7 @@ Skor = 240 / 3 = **80**. Pemeriksaan: 100 × (2 × 0,75 + 0,9) / 3 = 80.
 
 <details><summary>Kunci jawaban</summary>
 
-- **Hemat:** derajat 0,7; 0,5; 0,5 → a = 0,5 dan b = 0,5 → 100 × 1,5 / 3 = **50**
+- **Hemat:** derajat 0,7; 0,5; 0,375 → a = 0,375 dan b = 0,5 → 100 × 1,25 / 3 = **41,67**
 - **Bebas:** harga cocok menjadi 1, derajat 0,7; 0,5; 1 → a = 0,5 dan b = 0,7 → 100 × 1,7 / 3 = **56,67**
 
 </details>
@@ -918,7 +935,7 @@ Pilihan (a). Memperbaiki kriteria terlemah jauh lebih berdampak.
 
 <details><summary>Kunci jawaban</summary>
 
-**Tetap.** Keduanya di bawah rata-rata, sehingga harga cocok sudah 1.
+**Tetap.** Keduanya di bawah 80% rata-rata (Rp 16.000), sehingga harga cocok sudah 1.
 
 </details>
 
@@ -952,7 +969,7 @@ a = 0 (harga), b paling besar 1 → 100 × (0 + 1) / 3 = **33,33**, yaitu bila d
 
 <details><summary>Kunci jawaban</summary>
 
-Di `tsukamoto_tempat` ([fuzzy_core.py baris 134](../backend/fuzzy_core.py#L134)):
+Di `tsukamoto_tempat` ([fuzzy_core.py baris 132](../backend/fuzzy_core.py#L132)):
 `a = (min if operator == "AND" else max)(mu[p] for p in premis)`.
 
 </details>

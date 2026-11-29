@@ -46,21 +46,22 @@ class KeanggotaanHarga(unittest.TestCase):
 
 
 class HargaAmericano(unittest.TestCase):
-    """Murah penuh <= 80% rata-rata, mahal penuh >= 110% rata-rata, sedang memuncak di rata-rata."""
+    """Murah penuh <= 80% rata-rata, mahal penuh >= 120% rata-rata, keduanya 0,5 di rata-rata."""
 
     def test_titik_titik_batas(self):
-        self.assertEqual(keanggotaan_harga_pas(16000, 20000), (1.0, 0.0, 0.0))
-        self.assertEqual(keanggotaan_harga_pas(20000, 20000), (0.0, 1.0, 0.0))
-        self.assertEqual(keanggotaan_harga_pas(22000, 20000), (0.0, 0.0, 1.0))
+        self.assertEqual(keanggotaan_harga_pas(16000, 20000), (1.0, 0.0))
+        self.assertEqual(keanggotaan_harga_pas(20000, 20000), (0.5, 0.5))
+        self.assertEqual(keanggotaan_harga_pas(24000, 20000), (0.0, 1.0))
+
+    def test_di_luar_batas_tetap_0_atau_1(self):
+        self.assertEqual(keanggotaan_harga_pas(5000, 20000), (1.0, 0.0))
+        self.assertEqual(keanggotaan_harga_pas(60000, 20000), (0.0, 1.0))
 
     def test_di_antara_batas(self):
-        murah, sedang, mahal = keanggotaan_harga_pas(18000, 20000)
-        self.assertAlmostEqual(murah, 0.5)
-        self.assertAlmostEqual(sedang, 0.5)
-        self.assertEqual(mahal, 0.0)
-        murah, sedang, mahal = keanggotaan_harga_pas(21000, 20000)
-        self.assertEqual(murah, 0.0)
-        self.assertAlmostEqual(mahal, 0.5)
+        for harga, mahal in ((18000, 0.25), (22000, 0.75)):
+            murah, hasil = keanggotaan_harga_pas(harga, 20000)
+            self.assertAlmostEqual(hasil, mahal)
+            self.assertAlmostEqual(murah, 1 - mahal)
 
     def test_label(self):
         self.assertEqual(label_rupiah(18000), "Rp 18.000")
@@ -68,7 +69,7 @@ class HargaAmericano(unittest.TestCase):
 
 def skor(jarak, rating, harga, hemat=True):
     """Skor akhir dengan rata-rata harga wilayah Rp 20.000."""
-    return tsukamoto_tempat(jarak, rating, keanggotaan_harga_pas(harga, 20000)[2], hemat)[0]
+    return tsukamoto_tempat(jarak, rating, keanggotaan_harga_pas(harga, 20000)[1], hemat)[0]
 
 
 class Tsukamoto(unittest.TestCase):

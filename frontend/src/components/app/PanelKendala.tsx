@@ -49,7 +49,7 @@ function Preferensi({ kafe, hemat }: { kafe?: Kafe; hemat: boolean }) {
     { nama: 'Rating tinggi', ket: 'mulai di 4,2, penuh di 5,0', mu: f?.rating_tinggi },
     {
       nama: 'Harga cocok',
-      ket: hemat ? 'turun bila lebih mahal dari rata-rata wilayah' : 'mode Bebas: semua harga cocok',
+      ket: hemat ? 'penuh di 80% rata-rata wilayah, habis di 120%' : 'mode Bebas: semua harga cocok',
       mu: f?.cocok
     }
   ]

@@ -17,9 +17,8 @@ Semua fungsi keanggotaan linier. `clamp(x)` membatasi nilai ke 0–1.
 |  | Jauh | `clamp(jarak / 10)` |
 | Rating | Tinggi | `clamp((rating − 4,2) / 0,8)` |
 |  | Rendah | `clamp((5,0 − rating) / 0,8)` |
-| Harga Americano (Rp) | Murah | 1 sampai 80% rata-rata wilayah, turun linier ke 0 tepat di rata-rata |
-|  | Mahal | 0 sampai rata-rata, naik linier ke 1 di 110% rata-rata |
-|  | Sedang | `1 − murah − mahal` (segitiga, puncak di rata-rata) |
+| Harga Americano (Rp) | Mahal | `clamp((harga − 80% rata-rata) / (40% rata-rata))`: 0 sampai 80% rata-rata wilayah, 1 mulai 120% |
+|  | Murah | `1 − mahal` |
 
 ### Keanggotaan harga
 
@@ -28,12 +27,17 @@ harga per orang dari Maps. Rumusnya di `keanggotaan_harga_pas()`:
 
 - **Rata-rata** = rata-rata harga Americano semua kafe di wilayah yang dipilih (kabupaten, dan kecamatan bila dipilih).
   Jadi "murah" dan "mahal" relatif terhadap harga pasar wilayah itu.
-- Murah penuh bila harga ≤ 80% rata-rata (20% di bawah), mahal penuh bila harga ≥ 110% rata-rata (10% di atas).
+- Murah penuh bila harga ≤ 80% rata-rata (20% di bawah), mahal penuh bila harga ≥ 120% rata-rata (20% di atas).
+  Di antaranya bernilai sebagian; harga tepat di rata-rata bernilai murah 0,5 dan mahal 0,5.
 - **Kafe tanpa Americano tetapi punya Café Latte:** harga Americano-nya diambil dari kafe lain yang harga Latte-nya sama;
   bila tidak ada yang sama persis, dari kafe dengan harga Latte paling dekat (median bila ada beberapa). Ditandai "(dari Latte)".
 - **Kafe tanpa Americano maupun Latte** tetap ditampilkan, tetapi **tidak dirangking** sampai harganya diisi.
 
-Contoh: rata-rata Rp 20.000 → murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 22.000. Americano Rp 18.000 → murah 0,5, sedang 0,5, mahal 0.
+Contoh: rata-rata Rp 20.000 → murah penuh ≤ Rp 16.000, mahal penuh ≥ Rp 24.000. Americano Rp 18.000 → murah 0,75, mahal 0,25.
+
+Batas sebelumnya (murah/sedang/mahal, mahal naik dari rata-rata ke 110%) membuat harga cocok hampir tegas: pada data
+induk 287 kafe (rata-rata Rp 18.652), hanya 46 kafe bernilai di antara 0 dan 1, Rp 12.000 dan Rp 18.500 sama-sama
+bernilai 1, dan himpunan murah tidak memengaruhi skor. Dengan batas 80–120%, 168 kafe bernilai sebagian.
 
 Cara lama (rentang harga per orang dari Maps, `keanggotaan_harga()`) masih ada di kode untuk perbandingan, tetapi tidak dipakai lagi.
 
@@ -43,7 +47,7 @@ Harga masuk ke aturan lewat satu derajat, **harga cocok**:
 
 | Mode | Harga cocok | Harga tidak cocok |
 |---|---|---|
-| **Hemat** | `1 − mahal` (sama dengan murah + sedang) | `mahal` |
+| **Hemat** | `1 − mahal` (sama dengan murah) | `mahal` |
 | **Bebas** | `1` (semua harga cocok) | `0` |
 
 | Aturan | Kondisi | Konsekuen |
@@ -97,8 +101,8 @@ semua z = 50, dan z* = 50.
 
 - Satu kriteria yang buruk sepenuhnya tidak membuat skor 0: bila dua lainnya sempurna, skornya 33,33. Kafe yang jauh
   masih bisa mendapat nilai, jadi batasi dengan filter jarak maksimum.
-- Himpunan murah dan sedang diperlakukan sama (keduanya "tidak mahal"), jadi harga di bawah rata-rata wilayah tidak
-  menambah skor.
+- Harga di bawah 80% rata-rata tidak dibedakan lagi (semuanya cocok penuh); begitu juga harga di atas 120% (semuanya
+  tidak cocok).
 - Mode Bebas tidak dipengaruhi harga.
 - Aturan dengan α = 0 berarti tidak aktif. Kolom z-nya tetap terisi (aturan "rendah" menunjukkan 100), tetapi
   `α · z = 0` sehingga tidak ikut menentukan skor.
@@ -116,7 +120,7 @@ semua z = 50, dan z* = 50.
 | Kode | `syarat_tegas()` di `rekomendasi.py` | `fuzzy_core.py` |
 
 - **Jarak ada di keduanya:** batas maksimum menyaring, sedangkan dekat/jauh menilai kafe yang lolos.
-- **Wilayah** juga menentukan rata-rata harga, sehingga menggeser himpunan murah/sedang/mahal.
+- **Wilayah** juga menentukan rata-rata harga, sehingga menggeser himpunan murah/mahal.
 - Web menampilkan jumlah kafe yang gugur per syarat, dan contoh kafe berskor tinggi yang tetap gugur
   (`ringkasan_kendala()`).
 
