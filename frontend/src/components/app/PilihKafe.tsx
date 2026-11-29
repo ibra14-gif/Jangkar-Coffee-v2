@@ -20,12 +20,11 @@ export default function PilihKafe({
 }) {
   const [cari, setCari] = useState('')
   const terpilih = useMemo(() => new Set(pilihan), [pilihan])
+  // Urutan daftar tidak berubah saat dicentang, supaya posisi gulir tetap dan kafe berikutnya langsung bisa dicentang.
   const daftar = useMemo(() => {
     const q = cari.trim().toLowerCase()
-    const cocok = q ? kafe.filter(k => k.nama.toLowerCase().includes(q) || k.kecamatan.toLowerCase().includes(q)) : kafe
-    // Yang sudah dicentang selalu di atas supaya mudah dilepas.
-    return [...cocok.filter(k => terpilih.has(k.id)), ...cocok.filter(k => !terpilih.has(k.id))]
-  }, [kafe, cari, terpilih])
+    return q ? kafe.filter(k => k.nama.toLowerCase().includes(q) || k.kecamatan.toLowerCase().includes(q)) : kafe
+  }, [kafe, cari])
   const namaPilihan = useMemo(() => {
     const per = new Map(kafe.map(k => [k.id, k.nama]))
     return pilihan.filter(id => per.has(id)).map(id => ({ id, nama: per.get(id)! }))
@@ -35,25 +34,6 @@ export default function PilihKafe({
 
   return (
     <div>
-      {namaPilihan.length > 0 && (
-        <div className='mb-3 flex flex-wrap gap-1.5'>
-          {namaPilihan.map(k => (
-            <button
-              key={k.id}
-              type='button'
-              onClick={() => alih(k.id)}
-              className='bg-tinta flex max-w-full cursor-pointer items-center gap-1 rounded-full py-1 pr-2 pl-3 text-xs text-white'
-              title='Lepas dari pilihan'
-            >
-              <span className='truncate'>{k.nama}</span>
-              <X className='size-3 shrink-0' />
-            </button>
-          ))}
-          <button type='button' onClick={() => ubah([])} className='text-abu hover:text-tinta cursor-pointer px-1 text-xs underline'>
-            Kosongkan
-          </button>
-        </div>
-      )}
       <label className='border-garis focus-within:border-aksen flex items-center gap-2 rounded-full border bg-white px-3.5 py-2'>
         <Search className='text-abu size-4 shrink-0' />
         <input
@@ -82,6 +62,26 @@ export default function PilihKafe({
         {daftar.length > TAMPIL && <li className='text-abu px-3 py-2 text-xs'>{daftar.length - TAMPIL} kafe lain: ketik nama untuk mencari.</li>}
         {!daftar.length && <li className='text-abu px-3 py-4 text-center text-xs'>Tidak ada kafe yang cocok.</li>}
       </ul>
+      {/* Di bawah daftar: bila di atas, daftar terdorong turun tiap kali ada centang baru. */}
+      {namaPilihan.length > 0 && (
+        <div className='mt-3 flex flex-wrap gap-1.5'>
+          {namaPilihan.map(k => (
+            <button
+              key={k.id}
+              type='button'
+              onClick={() => alih(k.id)}
+              className='bg-tinta flex max-w-full cursor-pointer items-center gap-1 rounded-full py-1 pr-2 pl-3 text-xs text-white'
+              title='Lepas dari pilihan'
+            >
+              <span className='truncate'>{k.nama}</span>
+              <X className='size-3 shrink-0' />
+            </button>
+          ))}
+          <button type='button' onClick={() => ubah([])} className='text-abu hover:text-tinta cursor-pointer px-1 text-xs underline'>
+            Kosongkan
+          </button>
+        </div>
+      )}
     </div>
   )
 }
