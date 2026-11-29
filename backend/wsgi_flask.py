@@ -90,6 +90,7 @@ def rekomendasi():
         foto=gambar,
         kabupaten=request.form.getlist("kabupaten"),
         pilihan=request.form.getlist("pilihan"),
+        min_ulasan=_angka("min_ulasan", 0, int),
     ))
 
 

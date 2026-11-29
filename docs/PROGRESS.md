@@ -26,6 +26,7 @@ Cara menjalankan dan gambaran proyek ada di [README](../README.md); rumus ada di
 - [x] Scraper Google Maps pindah ke Python (`backend/scraper`, dari proyek Node maps-place-scrape): wilayah/desa/lokasi+radius, 18 kata kunci, foto, harga menu lewat Gemini, gabung per kabupaten ke folder siap-SPK; `DATA_DIR` bisa menunjuk folder hasil (API memakai `.xlsx` apa pun di dalamnya)
 - [x] Perhitungan fuzzy tahap demi tahap di halaman rekomendasi untuk presentasi: grafik keanggotaan, konsekuen per aturan, defuzzifikasi, simulasi geser jarak/rating/harga, layar penuh (`GET /api/simulasi`, `backend/penjelasan.py`)
 - [x] Hard constraint dan soft constraint dibedakan di web: panel kiri dikelompokkan, dan panel hasil menampilkan kafe yang gugur per syarat, derajat soft kafe terpilih, tabel perbedaan, serta contoh kafe berskor tinggi yang gugur
+- [x] Hard constraint jumlah ulasan minimal (25/50/100, bawaan tidak diatur); skor fuzzy tidak berubah
 
 ## Belum
 

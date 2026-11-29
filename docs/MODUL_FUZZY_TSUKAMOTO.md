@@ -397,9 +397,9 @@ Angka ini bergantung pada lokasi dan data.
 
 | Memengaruhi skor | Tidak memengaruhi skor |
 |---|---|
-| Jarak dari lokasimu | Jumlah ulasan |
+| Jarak dari lokasimu | Jumlah ulasan (hanya bisa menyaring) |
 | Rating | Foto kafe |
-| Harga Americano (mode Hemat) | Jenis kafe |
+| Harga Americano (mode Hemat) | Jenis kafe (hanya menyaring) |
 | Pilihan wilayah (mengubah rata-rata harga) | Buka 24 jam (hanya menyaring) |
 | Mode Hemat atau Bebas | Jarak maksimum (hanya menyaring) |
 
@@ -413,7 +413,7 @@ baik pada kriteria terkuatnya, karena kriteria terkuat tidak ikut dihitung.
 | | Hard constraint | Soft constraint |
 |---|---|---|
 | Pertanyaan | Boleh ikut atau tidak? | Seberapa cocok? |
-| Isi | wilayah, jarak maksimum, jenis kafe, buka 24 jam, kafe yang dicentang, wajib punya data harga | kedekatan, rating, kecocokan harga |
+| Isi | wilayah, jarak maksimum, jenis kafe, buka 24 jam, jumlah ulasan minimal, kafe yang dicentang, wajib punya data harga | kedekatan, rating, kecocokan harga |
 | Nilai | ya atau tidak | 0 sampai 1 |
 | Bila gagal | kafe dibuang | skor turun |
 | Bisa ditutupi kelebihan lain | tidak | bisa |
@@ -421,6 +421,23 @@ baik pada kriteria terkuatnya, karena kriteria terkuat tidak ikut dihitung.
 - Kafe berskor 90 yang tidak buka 24 jam tetap hilang bila kamu mewajibkan 24 jam.
 - **Jarak ada di keduanya:** batas maksimum menyaring, sedangkan dekat/jauh menilai kafe yang lolos.
 - Kriteria soft masih bisa saling menutupi sebagian. Bila satu kriteria nol dan dua lainnya sempurna, skornya 33,33.
+
+### Jumlah ulasan minimal
+
+Skor fuzzy hanya melihat angka rating, bukan berapa orang yang memberinya. Rating 5,0 dari 17 ulasan dinilai sama
+dengan 5,0 dari 1.000 ulasan. Pilihan **Jumlah ulasan minimal** (25, 50, atau 100) menyingkirkan kafe yang
+ratingnya baru didukung sedikit ulasan. Bawaannya **Semua**, yaitu syarat tidak diterapkan.
+
+| Batas | Kafe yang gugur (dari 287) |
+|---|---|
+| 25 | 9 |
+| 50 | 22 |
+| 100 | 53 |
+
+- Skor tidak berubah; yang berubah hanya siapa yang ikut dirangking.
+- Syarat ini **tegas**: pada batas 50, kafe berulasan 49 gugur dan yang berulasan 50 lolos.
+- Kafe yang jumlah ulasannya tidak tercatat ikut gugur selama syarat aktif.
+- Rata-rata harga wilayah tidak terpengaruh, karena dihitung sebelum penyaringan.
 
 ---
 
@@ -711,7 +728,7 @@ harga Latte-nya sama atau paling dekat. Kafe tanpa keduanya tidak diberi skor.
 Membaca sheet `Data`, memeriksa kolom wajib (`nama_maps, rating, lat, lng`), membuang kafe ganda, menerapkan koreksi
 dan harga dari menu Admin, lalu menyiapkan kolom `harga_kopi`.
 
-#### Rata-rata harga ([`rata_harga`, baris 160](../backend/rekomendasi.py#L160))
+#### Rata-rata harga ([`rata_harga`, baris 161](../backend/rekomendasi.py#L161))
 
 ```python
 def rata_harga(df: pd.DataFrame):
@@ -721,7 +738,7 @@ def rata_harga(df: pd.DataFrame):
 
 `df` adalah tabel data (pandas). `dropna()` membuang harga kosong, `mean()` menghitung rata-rata.
 
-#### Menghitung semua kafe ([`hitung`, baris 166](../backend/rekomendasi.py#L166))
+#### Menghitung semua kafe ([`hitung`, baris 167](../backend/rekomendasi.py#L167))
 
 ```python
 df["jarak_km"] = [haversine(lat, lng, a, b) for a, b in zip(df["lat"], df["lng"])]
@@ -737,13 +754,13 @@ df["skor"] = pd.to_numeric([
 Untuk **tiap** kafe: hitung jarak, hitung derajat harga, lalu panggil `tsukamoto_tempat`. Angka `[0]` berarti ambil
 skor akhirnya saja.
 
-#### Hard constraint ([`syarat_tegas` baris 184](../backend/rekomendasi.py#L184), [`saring` baris 207](../backend/rekomendasi.py#L207))
+#### Hard constraint ([`syarat_tegas` baris 185](../backend/rekomendasi.py#L185), [`saring` baris 210](../backend/rekomendasi.py#L210))
 
 `syarat_tegas` mendaftar semua syarat wajib. Tiap syarat punya fungsi `lolos` yang menjawab benar atau salah untuk tiap
 kafe; `lambda` adalah cara menulis fungsi pendek satu baris.
 
 ```python
-for s in syarat_tegas(maks_km, kecamatan, jenis, hanya_24, kabupaten, pilihan):
+for s in syarat_tegas(maks_km, kecamatan, jenis, hanya_24, kabupaten, pilihan, min_ulasan):
     if s["lolos"]:
         df = df[s["lolos"](df)]
 return df.sort_values(["skor", "jarak_km"], ascending=[False, True], na_position="last")
@@ -751,20 +768,21 @@ return df.sort_values(["skor", "jarak_km"], ascending=[False, True], na_position
 
 Tiap syarat aktif membuang kafe yang gagal. Baris terakhir mengurutkan: skor besar dulu, lalu jarak kecil dulu.
 
-[`ringkasan_kendala`](../backend/rekomendasi.py#L215) menghitung berapa kafe gugur di tiap syarat, dan
-[`rincian`](../backend/rekomendasi.py#L254) mengemas langkah perhitungan satu kafe.
+[`ringkasan_kendala`](../backend/rekomendasi.py#L219) menghitung berapa kafe gugur di tiap syarat, dan
+[`rincian`](../backend/rekomendasi.py#L258) mengemas langkah perhitungan satu kafe.
 
 ### 8.5 `layanan.py`: satu permintaan dari awal sampai akhir
 
-Isi utama [`hitung_rekomendasi` (baris 459)](../backend/layanan.py#L459):
+Isi utama [`hitung_rekomendasi` (baris 461)](../backend/layanan.py#L461):
 
 ```python
-periksa_masukan(lat, lng, maks_km, limit)              # tolak masukan tidak masuk akal
+periksa_masukan(lat, lng, maks_km, limit, min_ulasan)  # tolak masukan tidak masuk akal
 sumber, df = ambil_data(berkas)                         # data kafe
 wilayah = saring_wilayah(df, kabupaten, kecamatan)
 rata = rata_harga(wilayah)                              # patokan murah/mahal
 df = hitung(df, lat, lng, hemat, rata)                  # skor fuzzy semua kafe
-terpilih = saring(df, maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan)
+syarat = (maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan, min_ulasan)
+terpilih = saring(df, *syarat)                          # hard constraint
 dinilai = terpilih[terpilih["skor"].notna()]            # yang punya skor
 ```
 

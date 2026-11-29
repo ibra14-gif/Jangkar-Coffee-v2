@@ -129,6 +129,8 @@ export interface Param {
   kecamatan: string[]
   jenis: string[]
   hanya_24: boolean
+  /** Hard constraint: jumlah ulasan paling sedikit. 0 = tidak diatur. */
+  min_ulasan: number
   limit: number
   /** Mode 'Bandingkan pilihan saya': id kafe yang dipilih sendiri. Kosong = rekomendasi otomatis. */
   pilihan: string[]
@@ -164,6 +166,7 @@ export async function cariRekomendasi(
   f.set('hemat', String(p.hemat))
   f.set('maks_km', String(p.maks_km))
   f.set('hanya_24', String(p.hanya_24))
+  f.set('min_ulasan', String(p.min_ulasan))
   f.set('limit', String(p.limit))
   p.kabupaten.forEach(k => f.append('kabupaten', k))
   p.kecamatan.forEach(k => f.append('kecamatan', k))

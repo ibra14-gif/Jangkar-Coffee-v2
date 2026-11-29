@@ -410,7 +410,7 @@ def tautan_kafe(id_: str) -> tuple[str, str]:
     return r.nama_maps, r.link_tempat or r.link_maps
 
 
-def periksa_masukan(lat, lng, maks_km, limit):
+def periksa_masukan(lat, lng, maks_km, limit, min_ulasan=0):
     """Batas yang sama untuk FastAPI dan Flask."""
     if not -90 <= lat <= 90:
         raise GalatLayanan(422, "Input tidak valid: lat harus antara -90 dan 90.")
@@ -420,6 +420,8 @@ def periksa_masukan(lat, lng, maks_km, limit):
         raise GalatLayanan(422, "Input tidak valid: maks_km harus lebih dari 0 dan paling besar 500.")
     if not 1 <= limit <= MAKS_HASIL:
         raise GalatLayanan(422, f"Input tidak valid: limit harus 1 sampai {MAKS_HASIL}.")
+    if not 0 <= min_ulasan <= 1_000_000:
+        raise GalatLayanan(422, "Input tidak valid: min_ulasan harus 0 sampai 1000000.")
 
 
 def simulasi(jarak_km, rating, harga, rata, hemat=True) -> dict:
@@ -457,20 +459,21 @@ def _kafe_ringkas(r, unggahan, lat, lng):
 
 
 def hitung_rekomendasi(lat, lng, hemat=True, maks_km=10, kecamatan=(), jenis=(), hanya_24=False, limit=10,
-                       berkas=None, foto=(), kabupaten=(), pilihan=()) -> dict:
+                       berkas=None, foto=(), kabupaten=(), pilihan=(), min_ulasan=0) -> dict:
     """Hitung skor fuzzy Tsukamoto tiap kafe dari lokasi pengguna, lalu kembalikan yang terbaik.
 
     `pilihan` = id kafe yang dipilih sendiri (mode 'Bandingkan pilihan saya'); filter lain tetap berlaku.
     Rata-rata harga Americano (dasar himpunan murah/mahal) dihitung dari kafe di wilayah yang dipilih.
     """
-    periksa_masukan(lat, lng, maks_km, limit)
+    periksa_masukan(lat, lng, maks_km, limit, min_ulasan)
     sumber, df = ambil_data(berkas)
     unggahan = foto_unggahan(list(foto))
     kabupaten, kecamatan, pilihan = list(kabupaten), list(kecamatan), list(pilihan)
     wilayah = saring_wilayah(df, kabupaten, kecamatan)
     rata = rata_harga(wilayah)
     df = hitung(df, lat, lng, hemat, rata)
-    terpilih = saring(df, maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan)
+    syarat = (maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan, min_ulasan)
+    terpilih = saring(df, *syarat)
     dinilai = terpilih[terpilih["skor"].notna()]
     tanpa_harga = terpilih[terpilih["skor"].isna()]
 
@@ -491,7 +494,7 @@ def hitung_rekomendasi(lat, lng, hemat=True, maks_km=10, kecamatan=(), jenis=(),
         "jumlah_tanpa_harga": int(len(tanpa_harga)),
         "harga_rata_rata": rata,
         "harga_rata_label": label_rupiah(rata) if rata else None,
-        "kendala": ringkasan_kendala(df, syarat_tegas(maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan)),
+        "kendala": ringkasan_kendala(df, syarat_tegas(*syarat)),
         "kecamatan_tersedia": sorted(df["kecamatan"].unique().tolist()),
         "wilayah_tersedia": daftar_wilayah(df),
         "hasil": hasil,

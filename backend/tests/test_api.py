@@ -151,6 +151,29 @@ class _KasusApi:
         self.assertEqual((gugur["nama"], gugur["alasan"]), ("Dekat Murah", ["tidak tercatat buka 24 jam"]))
         self.assertGreater(gugur["skor"], j["hasil"][0]["skor"])
 
+    def test_minimal_jumlah_ulasan(self):
+        data = _xlsx([
+            {**CONTOH[0], "jumlah_ulasan": 49},
+            {**CONTOH[2], "jumlah_ulasan": 50},
+            {**CONTOH[0], "nama_maps": "Ulasan Tidak Tercatat"},
+        ])
+        _, semua, _ = self.klien.post(LOKASI, data)
+        self.assertEqual(semua["jumlah"], 3)
+        self.assertFalse(next(x for x in semua["kendala"]["langkah"] if x["kunci"] == "ulasan")["aktif"])
+        _, j, _ = self.klien.post({**LOKASI, "min_ulasan": "50"}, data)
+        # Tepat di batas lolos; kurang satu atau tidak tercatat gugur, setinggi apa pun skornya.
+        self.assertEqual([h["nama"] for h in j["hasil"]], ["Dekat Rating Rendah"])
+        langkah = next(x for x in j["kendala"]["langkah"] if x["kunci"] == "ulasan")
+        self.assertEqual((langkah["aktif"], langkah["gugur"], langkah["tersisa"]), (True, 2, 1))
+        gugur = j["kendala"]["tersingkir"][0]
+        self.assertEqual(gugur["alasan"], ["ulasannya kurang dari 50 atau tidak tercatat"])
+        self.assertGreater(gugur["skor"], j["hasil"][0]["skor"])
+
+    def test_minimal_jumlah_ulasan_menolak_masukan_tidak_valid(self):
+        for nilai in ("-1", "abc", "2000000"):
+            status, _, _ = self.klien.post({**LOKASI, "min_ulasan": nilai}, _xlsx(CONTOH))
+            self.assertEqual(status, 422, nilai)
+
     def test_filter_jarak(self):
         _, j, _ = self.klien.post({**LOKASI, "maks_km": "5"}, _xlsx(CONTOH))
         self.assertNotIn("Jauh Mahal", [h["nama"] for h in j["hasil"]])

@@ -107,7 +107,7 @@ python -m unittest discover tests
 | `GET /menu/<nama>` | foto menu di `backend/data/menu/` |
 
 `POST /api/rekomendasi` menerima `multipart/form-data`:
-`lat`, `lng` (wajib), `hemat` (true/false), `maks_km`, `kabupaten`, `kecamatan`, `jenis`, `pilihan` (id kafe; semuanya boleh berulang), `hanya_24`, `limit` (1–30),
+`lat`, `lng` (wajib), `hemat` (true/false), `maks_km`, `kabupaten`, `kecamatan`, `jenis`, `pilihan` (id kafe; semuanya boleh berulang), `hanya_24`, `min_ulasan` (0 = tidak diatur), `limit` (1–30),
 serta `berkas` (Excel, opsional) dan `foto` (gambar, boleh banyak). Tanpa `berkas`, dipakai data bawaan di `backend/data/`.
 Balasannya berisi daftar kafe terurut lengkap dengan skor, tautan Maps dan rute, serta rincian perhitungan tiap aturan.
 Dokumentasi interaktif otomatis ada di http://localhost:8000/docs.
@@ -125,7 +125,7 @@ Variabel lingkungan:
 
 **Rekomendasi** (`#/app`): pilih kabupaten/kota dan kecamatan, tentukan lokasi, lalu sistem menilai kafe dengan Fuzzy Tsukamoto.
 Dua cara memilih: **Rekomendasi** (semua kafe di wilayah itu dinilai) atau **Pilih sendiri** (centang kafe incaran,
-sistem mengurutkan di antaranya; pilihan tersimpan di browser). Filter jarak, jenis, dan 24 jam berlaku di keduanya.
+sistem mengurutkan di antaranya; pilihan tersimpan di browser). Filter jarak, jenis, 24 jam, dan jumlah ulasan minimal berlaku di keduanya.
 Kriteria harga = harga pas **Americano** dari foto menu (lihat [docs/METODE.md](docs/METODE.md)); kafe tanpa harga tampil tetapi tidak dirangking.
 
 **Scraping** (`#/scraping`): menambah data dari Google Maps bila wilayah belum ada. Hanya muncul bila backend dijalankan di laptop

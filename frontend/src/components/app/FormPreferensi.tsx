@@ -6,6 +6,7 @@ import type { KafeDaftar, Param, Wilayah } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const JENIS = ['Kedai Kopi', 'Kafe', 'Lainnya']
+const MIN_ULASAN = [0, 25, 50, 100]
 
 const kotak = 'border-garis w-full rounded-full border bg-white px-4 py-2 text-sm outline-none focus:border-aksen focus:ring-2 focus:ring-aksen/20'
 const judul = 'text-abu mb-2.5 text-xs font-medium tracking-[0.14em] uppercase'
@@ -242,6 +243,18 @@ export default function FormPreferensi({
               </Chip>
             ))}
           </div>
+
+          <p className='text-abu mb-2 text-xs'>Jumlah ulasan minimal</p>
+          <div className='mb-2 flex flex-wrap gap-2' role='group' aria-label='Jumlah ulasan minimal'>
+            {MIN_ULASAN.map(n => (
+              <Chip key={n} aktif={p.min_ulasan === n} onClick={() => ubah({ min_ulasan: n })}>
+                {n ? `${n}+` : 'Semua'}
+              </Chip>
+            ))}
+          </div>
+          <p className='text-abu mb-4 text-xs'>
+            {p.min_ulasan ? `Kafe dengan ulasan kurang dari ${p.min_ulasan} tidak dirangking.` : 'Berapa pun jumlah ulasannya, kafe ikut dirangking.'}
+          </p>
 
           <label className='flex cursor-pointer items-center gap-2.5 text-sm'>
             <input type='checkbox' checked={p.hanya_24} onChange={e => ubah({ hanya_24: e.target.checked })} className='accent-aksen size-4' />

@@ -113,7 +113,7 @@ semua z = 50, dan z* = 50.
 
 | | Hard constraint | Soft constraint |
 |---|---|---|
-| Isi | kabupaten/kota, kecamatan, jarak maksimum, jenis kafe (`Kedai Kopi`, `Kafe`, `Lainnya`), buka 24 jam, kafe yang dicentang (mode Pilih sendiri), wajib punya data harga | jarak (dekat/jauh), rating (tinggi/rendah), harga cocok |
+| Isi | kabupaten/kota, kecamatan, jarak maksimum, jenis kafe (`Kedai Kopi`, `Kafe`, `Lainnya`), buka 24 jam, jumlah ulasan minimal, kafe yang dicentang (mode Pilih sendiri), wajib punya data harga | jarak (dekat/jauh), rating (tinggi/rendah), harga cocok |
 | Nilai | lolos atau gugur | derajat 0 sampai 1 |
 | Bila kurang terpenuhi | kafe tidak dirangking | skor turun |
 | Bisa ditutupi kelebihan lain | tidak | bisa |
@@ -121,6 +121,9 @@ semua z = 50, dan z* = 50.
 
 - **Jarak ada di keduanya:** batas maksimum menyaring, sedangkan dekat/jauh menilai kafe yang lolos.
 - **Wilayah** juga menentukan rata-rata harga, sehingga menggeser himpunan murah/mahal.
+- **Jumlah ulasan** (pilihan 25, 50, 100; bawaan tidak diatur) tidak masuk skor fuzzy. Gunanya menyingkirkan kafe
+  yang ratingnya hanya didukung sedikit ulasan. Karena tegas, kafe berulasan 49 gugur pada batas 50 sedangkan yang
+  berulasan 50 lolos; kafe tanpa catatan jumlah ulasan ikut gugur selama syarat ini aktif.
 - Web menampilkan jumlah kafe yang gugur per syarat, dan contoh kafe berskor tinggi yang tetap gugur
   (`ringkasan_kendala()`).
 

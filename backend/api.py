@@ -62,11 +62,12 @@ def rekomendasi(
     foto: Annotated[list[UploadFile], File()] = [],
     kabupaten: Annotated[list[str], Form()] = [],
     pilihan: Annotated[list[str], Form()] = [],
+    min_ulasan: Annotated[int, Form()] = 0,
 ):
     excel = (berkas.filename, berkas.file.read(MAKS_EXCEL + 1)) if berkas is not None and berkas.filename else None
     gambar = [(f.filename, f.content_type, f.file.read(MAKS_FOTO + 1)) for f in foto]
     return layanan.hitung_rekomendasi(lat, lng, hemat, maks_km, kecamatan, jenis, hanya_24, limit, excel, gambar,
-                                      kabupaten, pilihan)
+                                      kabupaten, pilihan, min_ulasan)
 
 
 @app.get("/api/simulasi")

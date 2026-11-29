@@ -121,6 +121,7 @@ def muat_data(sumber, harga_manual=None, sheet="Data", koreksi=None, sertakan_te
         nilai = df[kolom] if kolom in df else pd.Series(None, index=df.index, dtype=object)
         df[kolom] = nilai.fillna(TIDAK_DIKETAHUI).astype(str).str.strip().replace("", TIDAK_DIKETAHUI)
     df["jenis"] = df["kategori"].where(df["kategori"].isin(JENIS_UTAMA), "Lainnya")
+    df["jumlah_ulasan"] = _kolom_angka(df, "jumlah_ulasan")
     # Tautan tempat asli dari scraper (bila ada), untuk membuka tab Menu kafe itu di menu Admin.
     df["link_tempat"] = [str(lk) if str(lk).startswith("http") else "" for lk in df.get("link_maps", pd.Series("", index=df.index))]
     for kolom in ("harga_americano", "harga_latte"):
@@ -181,7 +182,7 @@ def hitung(df: pd.DataFrame, lat: float, lng: float, hemat: bool, rata) -> pd.Da
 WILAYAH = ("kabupaten", "kecamatan")
 
 
-def syarat_tegas(maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=()) -> list:
+def syarat_tegas(maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=(), min_ulasan=0) -> list:
     """Hard constraint, urut sesuai penerapannya. `lolos` = None bila syarat itu tidak diatur pengguna."""
     km = "" if maks_km is None else f"{maks_km:g}".replace(".", ",")
     daftar = (
@@ -195,6 +196,8 @@ def syarat_tegas(maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten
          (lambda d: d["jenis"].isin(jenis)) if jenis else None),
         ("buka_24", "Buka 24 jam", "wajib", "tidak tercatat buka 24 jam",
          (lambda d: d["buka_24_jam"] == "Ya") if hanya_24 else None),
+        ("ulasan", "Jumlah ulasan", f"≥ {min_ulasan}", f"ulasannya kurang dari {min_ulasan} atau tidak tercatat",
+         (lambda d: d["jumlah_ulasan"] >= min_ulasan) if min_ulasan else None),
         ("pilihan", "Pilih sendiri", f"{len(pilihan)} kafe dicentang", "tidak dicentang",
          (lambda d: d["id"].isin(pilihan)) if pilihan else None),
     )
@@ -204,9 +207,10 @@ def syarat_tegas(maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten
     ]
 
 
-def saring(df: pd.DataFrame, maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=()) -> pd.DataFrame:
+def saring(df: pd.DataFrame, maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=(),
+           min_ulasan=0) -> pd.DataFrame:
     """Filter tegas (crisp), lalu urutkan dari skor tertinggi (kafe tanpa skor di belakang)."""
-    for s in syarat_tegas(maks_km, kecamatan, jenis, hanya_24, kabupaten, pilihan):
+    for s in syarat_tegas(maks_km, kecamatan, jenis, hanya_24, kabupaten, pilihan, min_ulasan):
         if s["lolos"]:
             df = df[s["lolos"](df)]
     return df.sort_values(["skor", "jarak_km"], ascending=[False, True], na_position="last")

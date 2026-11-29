@@ -154,7 +154,8 @@ export default function PanelKendala({ kendala: k, kafe, hemat }: { kendala: Ken
             </>
           ) : (
             <p className='text-abu mt-1'>
-              Belum ada kafe di wilayah ini yang gugur karena jarak, jenis, jam buka, atau pilihanmu. Coba perkecil jarak maksimum atau centang buka 24 jam.
+              Belum ada kafe di wilayah ini yang gugur karena jarak, jenis, jam buka, jumlah ulasan, atau pilihanmu. Coba perkecil jarak maksimum atau centang
+              buka 24 jam.
             </p>
           )}
           {jarak && (

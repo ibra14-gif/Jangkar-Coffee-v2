@@ -11,7 +11,7 @@ import TanpaHarga from '@/components/app/TanpaHarga'
 import { API_URL, ambilMeta, cariRekomendasi, paramHash, type Hasil, type Meta, type Param, type Wilayah } from '@/lib/api'
 
 const AWAL: Param = {
-  lat: -7.76, lng: 110.409, hemat: true, maks_km: 10, kabupaten: [], kecamatan: [], jenis: [], hanya_24: false, limit: 10, pilihan: []
+  lat: -7.76, lng: 110.409, hemat: true, maks_km: 10, kabupaten: [], kecamatan: [], jenis: [], hanya_24: false, min_ulasan: 0, limit: 10, pilihan: []
 }
 const SIMPAN_PILIHAN = 'jangkar-pilihan'
 const SIMPAN_MODE = 'jangkar-mode'
