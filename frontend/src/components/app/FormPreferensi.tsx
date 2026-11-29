@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Crosshair } from 'lucide-react'
+import LabelKendala from '@/components/app/LabelKendala'
 import PilihKafe from '@/components/app/PilihKafe'
 import type { KafeDaftar, Param, Wilayah } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -76,6 +77,23 @@ function KolomAngka({ nilai, onUbah, min, maks }: { nilai: number; onUbah: (v: n
   )
 }
 
+const KRITERIA = [
+  { nama: 'Jarak', ket: 'Makin dekat makin baik; derajat dekat habis di 10 km.' },
+  { nama: 'Rating', ket: 'Makin tinggi makin baik; naik dari 4,2 sampai 5,0.' }
+]
+
+function Kelompok({ jenis, ket, children }: { jenis: 'hard' | 'soft'; ket: string; children: React.ReactNode }) {
+  return (
+    <div role='group' aria-label={`${jenis} constraint`} className={cn('flex flex-col gap-7 border-l-2 pl-4', jenis === 'hard' ? 'border-tinta' : 'border-aksen')}>
+      <div>
+        <LabelKendala jenis={jenis} />
+        <p className='mt-2 text-xs'>{ket}</p>
+      </div>
+      {children}
+    </div>
+  )
+}
+
 const alih = (daftar: string[], x: string) => (daftar.includes(x) ? daftar.filter(d => d !== x) : [...daftar, x])
 
 export default function FormPreferensi({
@@ -109,73 +127,7 @@ export default function FormPreferensi({
 
   return (
     <div className='flex flex-col gap-7'>
-      <section>
-        <p className={judul}>Wilayah</p>
-        <label className='text-abu text-xs' htmlFor='pilih-kabupaten'>
-          Kabupaten / kota
-        </label>
-        <select
-          id='pilih-kabupaten'
-          value={kab}
-          onChange={e => ubah({ kabupaten: e.target.value ? [e.target.value] : [], kecamatan: [] })}
-          className={cn(kotak, 'mt-1 cursor-pointer appearance-none bg-[length:12px] bg-[right_1rem_center] bg-no-repeat pr-9')}
-          style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2374716c' stroke-width='1.6'/%3E%3C/svg%3E\")" }}
-        >
-          <option value=''>Semua wilayah</option>
-          {wilayah.map(w => (
-            <option key={w.kabupaten} value={w.kabupaten}>
-              {w.kabupaten} ({w.jumlah} kafe{w.berharga ? `, ${w.berharga} berharga` : ''})
-            </option>
-          ))}
-        </select>
-
-        {kecamatan.length > 1 && (
-          <>
-            <p className='text-abu mt-3 mb-2 text-xs'>Kecamatan (boleh lebih dari satu)</p>
-            <div className='flex flex-wrap gap-2'>
-              {kecamatan.map(k => (
-                <Chip key={k.nama} aktif={p.kecamatan.includes(k.nama)} onClick={() => ubah({ kecamatan: alih(p.kecamatan, k.nama) })}>
-                  {k.nama} <span className='opacity-60'>{k.jumlah}</span>
-                </Chip>
-              ))}
-            </div>
-          </>
-        )}
-        <p className='text-abu mt-3 text-xs'>
-          Wilayah belum ada di daftar?{' '}
-          {scraperAktif ? (
-            <a href='#/scraping' className='text-aksen font-medium no-underline hover:underline'>
-              Tambahkan lewat menu Scraping
-            </a>
-          ) : (
-            'Data baru ditambahkan lewat scraping di laptop pengelola.'
-          )}
-        </p>
-      </section>
-
-      <section>
-        <p className={judul}>Cara memilih</p>
-        <Segmen
-          label='Cara memilih kafe'
-          nilai={mode}
-          onUbah={setMode}
-          pilihan={[
-            { v: 'otomatis', t: 'Rekomendasi' },
-            { v: 'pilih', t: 'Pilih sendiri' }
-          ]}
-        />
-        <p className='text-abu mt-2 text-xs'>
-          {mode === 'otomatis'
-            ? 'Sistem menilai semua kafe di wilayah ini dan menampilkan yang terbaik.'
-            : 'Centang kafe incaranmu; sistem mengurutkan mana yang terbaik di antaranya.'}
-        </p>
-        {mode === 'pilih' && (
-          <div className='mt-3'>
-            <PilihKafe kafe={kafeWilayah} pilihan={p.pilihan} ubah={pilihan => ubah({ pilihan })} />
-          </div>
-        )}
-      </section>
-
+      {/* Lokasi adalah masukan: dipakai saringan jarak (hard) dan penilaian dekat/jauh (soft). */}
       <section>
         <p className={judul}>Lokasi kamu</p>
         <div className='grid grid-cols-2 gap-2'>
@@ -198,52 +150,131 @@ export default function FormPreferensi({
         <p className='text-abu mt-2 text-xs'>{lokasiGalat ?? 'Atau klik peta di bawah untuk memilih titik.'}</p>
       </section>
 
-      <section>
-        <p className={judul}>Preferensi harga</p>
-        <Segmen
-          label='Soal harga'
-          nilai={p.hemat}
-          onUbah={hemat => ubah({ hemat })}
-          pilihan={[
-            { v: true, t: 'Hemat' },
-            { v: false, t: 'Bebas' }
-          ]}
-        />
-        <p className='text-abu mt-2 text-xs'>
-          {p.hemat ? 'Americano yang lebih mahal dari rata-rata wilayah dinilai kurang baik.' : 'Harga tidak mengurangi skor.'}
-        </p>
-      </section>
+      <Kelompok jenis='hard' ket='Syarat wajib. Kafe yang tidak memenuhi dibuang dan tidak dirangking.'>
+        <section>
+          <p className={judul}>Wilayah</p>
+          <label className='text-abu text-xs' htmlFor='pilih-kabupaten'>
+            Kabupaten / kota
+          </label>
+          <select
+            id='pilih-kabupaten'
+            value={kab}
+            onChange={e => ubah({ kabupaten: e.target.value ? [e.target.value] : [], kecamatan: [] })}
+            className={cn(kotak, 'mt-1 cursor-pointer appearance-none bg-[length:12px] bg-[right_1rem_center] bg-no-repeat pr-9')}
+            style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2374716c' stroke-width='1.6'/%3E%3C/svg%3E\")" }}
+          >
+            <option value=''>Semua wilayah</option>
+            {wilayah.map(w => (
+              <option key={w.kabupaten} value={w.kabupaten}>
+                {w.kabupaten} ({w.jumlah} kafe{w.berharga ? `, ${w.berharga} berharga` : ''})
+              </option>
+            ))}
+          </select>
 
-      <section>
-        <p className={judul}>Filter</p>
-        <label className='text-abu flex items-center justify-between text-xs'>
-          Jarak maksimum
-          <b className='text-tinta text-sm font-medium'>{p.maks_km} km</b>
-        </label>
-        <input
-          type='range'
-          min={1}
-          max={30}
-          value={p.maks_km}
-          onChange={e => ubah({ maks_km: Number(e.target.value) })}
-          className='accent-aksen mt-1 mb-4 w-full'
-          aria-label='Jarak maksimum (km)'
-        />
+          {kecamatan.length > 1 && (
+            <>
+              <p className='text-abu mt-3 mb-2 text-xs'>Kecamatan (boleh lebih dari satu)</p>
+              <div className='flex flex-wrap gap-2'>
+                {kecamatan.map(k => (
+                  <Chip key={k.nama} aktif={p.kecamatan.includes(k.nama)} onClick={() => ubah({ kecamatan: alih(p.kecamatan, k.nama) })}>
+                    {k.nama} <span className='opacity-60'>{k.jumlah}</span>
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+          <p className='text-abu mt-3 text-xs'>
+            Wilayah belum ada di daftar?{' '}
+            {scraperAktif ? (
+              <a href='#/scraping' className='text-aksen font-medium no-underline hover:underline'>
+                Tambahkan lewat menu Scraping
+              </a>
+            ) : (
+              'Data baru ditambahkan lewat scraping di laptop pengelola.'
+            )}
+          </p>
+        </section>
 
-        <p className='text-abu mb-2 text-xs'>Jenis</p>
-        <div className='mb-4 flex flex-wrap gap-2'>
-          {JENIS.map(j => (
-            <Chip key={j} aktif={p.jenis.includes(j)} onClick={() => ubah({ jenis: alih(p.jenis, j) })}>
-              {j}
-            </Chip>
-          ))}
-        </div>
+        <section>
+          <p className={judul}>Cara memilih</p>
+          <Segmen
+            label='Cara memilih kafe'
+            nilai={mode}
+            onUbah={setMode}
+            pilihan={[
+              { v: 'otomatis', t: 'Rekomendasi' },
+              { v: 'pilih', t: 'Pilih sendiri' }
+            ]}
+          />
+          <p className='text-abu mt-2 text-xs'>
+            {mode === 'otomatis'
+              ? 'Sistem menilai semua kafe di wilayah ini dan menampilkan yang terbaik.'
+              : 'Centang kafe incaranmu; sistem mengurutkan mana yang terbaik di antaranya.'}
+          </p>
+          {mode === 'pilih' && (
+            <div className='mt-3'>
+              <PilihKafe kafe={kafeWilayah} pilihan={p.pilihan} ubah={pilihan => ubah({ pilihan })} />
+            </div>
+          )}
+        </section>
 
-        <label className='flex cursor-pointer items-center gap-2.5 text-sm'>
-          <input type='checkbox' checked={p.hanya_24} onChange={e => ubah({ hanya_24: e.target.checked })} className='accent-aksen size-4' />
-          Hanya yang buka 24 jam
-        </label>
-      </section>
+        <section>
+          <p className={judul}>Filter</p>
+          <label className='text-abu flex items-center justify-between text-xs'>
+            Jarak maksimum
+            <b className='text-tinta text-sm font-medium'>{p.maks_km} km</b>
+          </label>
+          <input
+            type='range'
+            min={1}
+            max={30}
+            value={p.maks_km}
+            onChange={e => ubah({ maks_km: Number(e.target.value) })}
+            className='accent-aksen mt-1 mb-4 w-full'
+            aria-label='Jarak maksimum (km)'
+          />
+
+          <p className='text-abu mb-2 text-xs'>Jenis</p>
+          <div className='mb-4 flex flex-wrap gap-2'>
+            {JENIS.map(j => (
+              <Chip key={j} aktif={p.jenis.includes(j)} onClick={() => ubah({ jenis: alih(p.jenis, j) })}>
+                {j}
+              </Chip>
+            ))}
+          </div>
+
+          <label className='flex cursor-pointer items-center gap-2.5 text-sm'>
+            <input type='checkbox' checked={p.hanya_24} onChange={e => ubah({ hanya_24: e.target.checked })} className='accent-aksen size-4' />
+            Hanya yang buka 24 jam
+          </label>
+        </section>
+      </Kelompok>
+
+      <Kelompok jenis='soft' ket='Dinilai bertahap (0 sampai 1) dengan fuzzy Tsukamoto. Memengaruhi urutan, tidak membuang kafe.'>
+        <section>
+          <p className={judul}>Preferensi harga</p>
+          <Segmen
+            label='Soal harga'
+            nilai={p.hemat}
+            onUbah={hemat => ubah({ hemat })}
+            pilihan={[
+              { v: true, t: 'Hemat' },
+              { v: false, t: 'Bebas' }
+            ]}
+          />
+          <p className='text-abu mt-2 text-xs'>
+            {p.hemat ? 'Americano yang lebih mahal dari rata-rata wilayah dinilai kurang baik.' : 'Harga tidak mengurangi skor.'}
+          </p>
+          <ul className='mt-4 text-sm'>
+            {KRITERIA.map(k => (
+              <li key={k.nama} className='border-garis border-t py-2'>
+                {k.nama}
+                <span className='text-abu block text-xs'>{k.ket}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Kelompok>
     </div>
   )
 }

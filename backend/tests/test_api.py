@@ -126,6 +126,31 @@ class _KasusApi:
             status, _, _ = self.klien.get(f"/api/simulasi?{query}")
             self.assertEqual(status, 422, query)
 
+    def test_hard_constraint_dihitung_per_syarat(self):
+        data = _xlsx(CONTOH + [{"nama_maps": "Belum Ada Harga", "rating": 5.0, "lat": -7.7601, "lng": 110.409,
+                                "kabupaten": "Kabupaten Sleman", "kecamatan": "Depok"}])
+        _, j, _ = self.klien.post({**LOKASI, "maks_km": "5", "kabupaten": "Kabupaten Sleman"}, data)
+        k = j["kendala"]
+        langkah = {x["kunci"]: x for x in k["langkah"]}
+        self.assertEqual(k["total"], 4)
+        self.assertEqual((langkah["kabupaten"]["gugur"], langkah["kabupaten"]["tersisa"]), (1, 3))
+        self.assertFalse(langkah["buka_24"]["aktif"])
+        self.assertEqual(langkah["harga"]["gugur"], 1)
+        self.assertEqual(langkah["harga"]["tersisa"], j["jumlah"])
+        # Kafe di luar wilayah terpilih tidak dijadikan contoh.
+        self.assertEqual(k["tersingkir"], [])
+
+    def test_kafe_berskor_tinggi_bisa_gugur_oleh_hard_constraint(self):
+        data = _xlsx([
+            {**CONTOH[0], "buka_24_jam": "Tidak"},
+            {**CONTOH[2], "buka_24_jam": "Ya"},
+        ])
+        _, j, _ = self.klien.post({**LOKASI, "hanya_24": "true"}, data)
+        self.assertEqual([h["nama"] for h in j["hasil"]], ["Dekat Rating Rendah"])
+        gugur = j["kendala"]["tersingkir"][0]
+        self.assertEqual((gugur["nama"], gugur["alasan"]), ("Dekat Murah", ["tidak tercatat buka 24 jam"]))
+        self.assertGreater(gugur["skor"], j["hasil"][0]["skor"])
+
     def test_filter_jarak(self):
         _, j, _ = self.klien.post({**LOKASI, "maks_km": "5"}, _xlsx(CONTOH))
         self.assertNotIn("Jauh Mahal", [h["nama"] for h in j["hasil"]])

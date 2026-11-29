@@ -105,9 +105,20 @@ semua z = 50, dan z* = 50.
 - Skor 100 hanya bila jarak 0 km, rating 5,0, dan harga cocok penuh. Sebelumnya himpunan dekat bernilai penuh sampai
   2 km, sehingga kafe 0,2 km dan 1,8 km sama-sama mendapat 100.
 
-## Filter (tegas, sebelum diurutkan)
+## Hard constraint dan soft constraint
 
-Jarak maksimum, kecamatan, jenis kafe (`Kedai Kopi`, `Kafe`, `Lainnya`), dan hanya yang buka 24 jam.
+| | Hard constraint | Soft constraint |
+|---|---|---|
+| Isi | kabupaten/kota, kecamatan, jarak maksimum, jenis kafe (`Kedai Kopi`, `Kafe`, `Lainnya`), buka 24 jam, kafe yang dicentang (mode Pilih sendiri), wajib punya data harga | jarak (dekat/jauh), rating (tinggi/rendah), harga cocok |
+| Nilai | lolos atau gugur | derajat 0 sampai 1 |
+| Bila kurang terpenuhi | kafe tidak dirangking | skor turun |
+| Bisa ditutupi kelebihan lain | tidak | bisa |
+| Kode | `syarat_tegas()` di `rekomendasi.py` | `fuzzy_core.py` |
+
+- **Jarak ada di keduanya:** batas maksimum menyaring, sedangkan dekat/jauh menilai kafe yang lolos.
+- **Wilayah** juga menentukan rata-rata harga, sehingga menggeser himpunan murah/sedang/mahal.
+- Web menampilkan jumlah kafe yang gugur per syarat, dan contoh kafe berskor tinggi yang tetap gugur
+  (`ringkasan_kendala()`).
 
 ## Catatan batas
 

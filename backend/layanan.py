@@ -18,7 +18,7 @@ from fuzzy_core import label_rupiah
 from penjelasan import jelaskan
 from rekomendasi import (
     KOLOM_KOREKSI, KOREKSI_ANGKA, TIDAK_DIKETAHUI, DataTidakValid, hitung, link_rute, muat_data, rata_harga, rincian,
-    saring, saring_wilayah,
+    ringkasan_kendala, saring, saring_wilayah, syarat_tegas,
 )
 
 BASE = Path(__file__).parent
@@ -491,6 +491,7 @@ def hitung_rekomendasi(lat, lng, hemat=True, maks_km=10, kecamatan=(), jenis=(),
         "jumlah_tanpa_harga": int(len(tanpa_harga)),
         "harga_rata_rata": rata,
         "harga_rata_label": label_rupiah(rata) if rata else None,
+        "kendala": ringkasan_kendala(df, syarat_tegas(maks_km, kecamatan, list(jenis), hanya_24, kabupaten, pilihan)),
         "kecamatan_tersedia": sorted(df["kecamatan"].unique().tolist()),
         "wilayah_tersedia": daftar_wilayah(df),
         "hasil": hasil,

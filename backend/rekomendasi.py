@@ -178,18 +178,73 @@ def hitung(df: pd.DataFrame, lat: float, lng: float, hemat: bool, rata) -> pd.Da
     return df
 
 
+WILAYAH = ("kabupaten", "kecamatan")
+
+
+def syarat_tegas(maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=()) -> list:
+    """Hard constraint, urut sesuai penerapannya. `lolos` = None bila syarat itu tidak diatur pengguna."""
+    km = "" if maks_km is None else f"{maks_km:g}".replace(".", ",")
+    daftar = (
+        ("kabupaten", "Kabupaten / kota", ", ".join(kabupaten), "di luar kabupaten/kota terpilih",
+         (lambda d: d["kabupaten"].isin(kabupaten)) if kabupaten else None),
+        ("kecamatan", "Kecamatan", ", ".join(kecamatan), "di luar kecamatan terpilih",
+         (lambda d: d["kecamatan"].isin(kecamatan)) if kecamatan else None),
+        ("jarak", "Jarak maksimum", f"≤ {km} km", f"lebih dari {km} km",
+         (lambda d: d["jarak_km"] <= maks_km) if maks_km is not None else None),
+        ("jenis", "Jenis kafe", ", ".join(jenis), "jenisnya tidak dipilih",
+         (lambda d: d["jenis"].isin(jenis)) if jenis else None),
+        ("buka_24", "Buka 24 jam", "wajib", "tidak tercatat buka 24 jam",
+         (lambda d: d["buka_24_jam"] == "Ya") if hanya_24 else None),
+        ("pilihan", "Pilih sendiri", f"{len(pilihan)} kafe dicentang", "tidak dicentang",
+         (lambda d: d["id"].isin(pilihan)) if pilihan else None),
+    )
+    return [
+        {"kunci": kunci, "nama": nama, "nilai": nilai if lolos else "tidak diatur", "alasan": alasan, "lolos": lolos}
+        for kunci, nama, nilai, alasan, lolos in daftar
+    ]
+
+
 def saring(df: pd.DataFrame, maks_km=None, kecamatan=(), jenis=(), hanya_24=False, kabupaten=(), pilihan=()) -> pd.DataFrame:
     """Filter tegas (crisp), lalu urutkan dari skor tertinggi (kafe tanpa skor di belakang)."""
-    df = saring_wilayah(df, kabupaten, kecamatan)
-    if maks_km is not None:
-        df = df[df["jarak_km"] <= maks_km]
-    if jenis:
-        df = df[df["jenis"].isin(jenis)]
-    if hanya_24:
-        df = df[df["buka_24_jam"] == "Ya"]
-    if pilihan:
-        df = df[df["id"].isin(pilihan)]
+    for s in syarat_tegas(maks_km, kecamatan, jenis, hanya_24, kabupaten, pilihan):
+        if s["lolos"]:
+            df = df[s["lolos"](df)]
     return df.sort_values(["skor", "jarak_km"], ascending=[False, True], na_position="last")
+
+
+def ringkasan_kendala(df: pd.DataFrame, syarat: list, contoh=3) -> dict:
+    """Berapa kafe gugur di tiap hard constraint, dan contoh kafe berskor tinggi yang gugur.
+
+    `df` = hasil `hitung` (semua kafe, sudah berskor). Contoh diambil dari wilayah terpilih saja, karena skor
+    dihitung memakai rata-rata harga wilayah itu.
+    """
+    sisa, langkah = df, []
+    for s in syarat:
+        sebelum = len(sisa)
+        if s["lolos"]:
+            sisa = sisa[s["lolos"](sisa)]
+        langkah.append({"kunci": s["kunci"], "nama": s["nama"], "nilai": s["nilai"], "aktif": s["lolos"] is not None,
+                        "gugur": sebelum - len(sisa), "tersisa": len(sisa)})
+    # Syarat terakhir: tanpa data harga, skor tidak bisa dihitung.
+    berskor = int(sisa["skor"].notna().sum())
+    langkah.append({"kunci": "harga", "nama": "Punya data harga", "nilai": "wajib", "aktif": True,
+                    "gugur": len(sisa) - berskor, "tersisa": berskor})
+
+    kandidat = df[df["skor"].notna()]
+    for s in syarat:
+        if s["lolos"] and s["kunci"] in WILAYAH:
+            kandidat = kandidat[s["lolos"](kandidat)]
+    lain = [s for s in syarat if s["lolos"] and s["kunci"] not in WILAYAH]
+    gagal = [(s["alasan"], ~s["lolos"](kandidat)) for s in lain]
+    tersingkir = []
+    for i, r in kandidat.sort_values(["skor", "jarak_km"], ascending=[False, True]).iterrows():
+        alasan = [teks for teks, mask in gagal if mask[i]]
+        if alasan:
+            tersingkir.append({"nama": r["nama_maps"], "skor": float(r["skor"]), "jarak_km": float(r["jarak_km"]),
+                               "alasan": alasan})
+        if len(tersingkir) == contoh:
+            break
+    return {"total": len(df), "langkah": langkah, "tersingkir": tersingkir}
 
 
 def link_rute(lat: float, lng: float, kueri_maps: str) -> str:

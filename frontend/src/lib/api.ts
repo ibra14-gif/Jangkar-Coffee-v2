@@ -75,7 +75,16 @@ export interface Wilayah {
   kecamatan: { nama: string; jumlah: number }[]
 }
 
+/** Hard constraint: berapa kafe gugur di tiap syarat, dan contoh kafe berskor tinggi yang gugur. Dihitung di Python. */
+export interface Kendala {
+  total: number
+  langkah: { kunci: string; nama: string; nilai: string; aktif: boolean; gugur: number; tersisa: number }[]
+  tersingkir: { nama: string; skor: number; jarak_km: number; alasan: string[] }[]
+}
+
 export interface Hasil {
+  /** Tidak ada bila backend belum diperbarui. */
+  kendala?: Kendala
   sumber: string
   mode: 'Hemat' | 'Bebas'
   total_data: number

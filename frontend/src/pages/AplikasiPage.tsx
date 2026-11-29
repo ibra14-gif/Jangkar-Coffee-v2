@@ -3,6 +3,7 @@ import { ListChecks, Loader2, MapPinOff, ServerOff, Upload } from 'lucide-react'
 import CarouselKafe from '@/components/app/CarouselKafe'
 import FormPreferensi, { type Mode } from '@/components/app/FormPreferensi'
 import KepalaApp from '@/components/app/KepalaApp'
+import PanelKendala from '@/components/app/PanelKendala'
 import PetaKafe from '@/components/app/PetaKafe'
 import PenjelasanFuzzy from '@/components/app/fuzzy/PenjelasanFuzzy'
 import TabelHasil from '@/components/app/TabelHasil'
@@ -224,6 +225,8 @@ export default function AplikasiPage() {
                   : 'Belum ada kafe berharga Americano/Latte di wilayah ini, jadi belum ada yang bisa dirangking.'}
                 {hasil.jumlah_tanpa_harga > 0 && ` ${hasil.jumlah_tanpa_harga} kafe belum punya harga dan tidak ikut dirangking.`}
               </p>
+
+              {hasil.kendala && <PanelKendala kendala={hasil.kendala} kafe={terpilih} hemat={hasil.mode === 'Hemat'} />}
 
               {hasil.jumlah_wilayah === 0 ? (
                 <Kotak ikon={MapPinOff} judul='Belum ada data untuk wilayah ini'>
