@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { ListChecks, Loader2, MapPinOff, ServerOff, Upload } from 'lucide-react'
 import CarouselKafe from '@/components/app/CarouselKafe'
 import FormPreferensi, { type Mode } from '@/components/app/FormPreferensi'
 import KepalaApp from '@/components/app/KepalaApp'
 import PanelKendala from '@/components/app/PanelKendala'
-import PetaKafe from '@/components/app/PetaKafe'
 import PenjelasanFuzzy from '@/components/app/fuzzy/PenjelasanFuzzy'
 import TabelHasil from '@/components/app/TabelHasil'
 import TanpaHarga from '@/components/app/TanpaHarga'
 import { API_URL, ambilMeta, cariRekomendasi, paramHash, type Hasil, type Meta, type Param, type Wilayah } from '@/lib/api'
+
+// Pustaka peta cukup besar, jadi dimuat terpisah setelah hasil tampil.
+const PetaKafe = lazy(() => import('@/components/app/PetaKafe'))
 
 const AWAL: Param = {
   lat: -7.76, lng: 110.409, hemat: true, maks_km: 10, kabupaten: [], kecamatan: [], jenis: [], hanya_24: false, min_ulasan: 0, limit: 10, pilihan: []
@@ -246,8 +248,22 @@ export default function AplikasiPage() {
                   <TabelHasil kafe={kafe} terpilih={pilih} onPilih={setPilih} />
 
                   <Judul>Peta</Judul>
-                  <PetaKafe lat={p.lat} lng={p.lng} peta={hasil.peta} hasil={kafe} terpilih={pilih} onKlik={(lat, lng) => ubahForm({ lat, lng })} />
-                  <p className='text-abu mt-2 text-xs'>Klik peta untuk memindahkan lokasimu. Oranye bernomor = rekomendasi, abu-abu = kafe lain di wilayah ini.</p>
+                  <Suspense fallback={<div className='bg-panel text-abu grid h-[440px] place-items-center rounded-[20px] text-sm'>Memuat peta…</div>}>
+                    <PetaKafe
+                      lat={p.lat}
+                      lng={p.lng}
+                      maksKm={p.maks_km}
+                      peta={hasil.peta}
+                      hasil={kafe}
+                      terpilih={pilih}
+                      onKlik={(lat, lng) => ubahForm({ lat, lng })}
+                      onPilih={setPilih}
+                    />
+                  </Suspense>
+                  <p className='text-abu mt-2 text-xs'>
+                    Klik peta untuk memindahkan lokasimu, klik pin untuk memilih kafe. Pin bernomor = rekomendasi (hitam = terpilih), titik abu-abu = kafe
+                    lain, titik biru = lokasimu, garis putus-putus = jarak maksimum.
+                  </p>
 
                   {terpilih && (
                     <>

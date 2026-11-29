@@ -17,7 +17,11 @@ body {
   --font-sans: 'Onest', ui-sans-serif, system-ui, sans-serif;
 }
 
-.leaflet-container {
+/* Elemen bawaan peta (kredit, nama titik) memakai font aplikasi. */
+div.maplibregl-map {
   font-family: inherit;
-  border-radius: inherit;
+}
+
+.maplibregl-popup-content {
+  color: var(--color-tinta);
 }
